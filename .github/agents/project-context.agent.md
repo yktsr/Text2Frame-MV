@@ -88,7 +88,9 @@ T2F_GAME_DIR=/path/to/game npm test   # 実プロジェクトが要る2件も走
 3. 書き出し(データ→テキスト): `decompile(list, englishTag, {pretty, translationOnly})`。**取り出しも既定は merge**(翻訳を残しつつゲーム変更を取り込む。`Text2Frame.applyMergePull` 経由)。生の上書きは `overwrite`。
 4. **祖先スナップショット(3-way 用)**: `<root>/.t2f-base/<key>.txt`(gitignore 済)。`key` は `<テキストの置き場所>/<宛先の鍵>` で、置き場所=root 直下の1階層(`text` / `text-en`。多言語で祖先を分けるため)、宛先の鍵=`map###_event###_page<N>` または `common###`(`baseIdForTarget`)。**front matter に `locale` キーは無い。** 宛先から決めるので、テキストの名前を変えても同じ置き場所の中で移しても同じ祖先を使う。反映/取り出しの成功時に自動保存され、次回から自動 3-way。`baseRoot` を渡さないと `process.cwd()` に落ちる。明示 `--base`/`BasePath` 指定時はそれを優先。VSCode 拡張・CLI・プラグインで同じ規約=相互運用可。同じ箇所を両方変更した競合は両方残し、平易マーカー(`=== テキストの変更 / from text ===` 等)で表示。マーカーが残っている間は祖先を進めず、統合は投げる(反映)か見送る(取り出し)。**上書きはマーカーを通す**(詰まった統合からの出口なので塞いでいない。`test/test_batch_import_warnings.js` が固定)。
 5. **CSV の往復(スプレッドシートで書いてもらう)**: `ゲーム → 取り出し → text/*.txt → 畳む → scenario.csv`
-   と、その逆。入口は CLI(`--mode csv`)とツクールの一括プラグインコマンド(`形式` の引数)。
+   と、その逆。**入口は CLI(`--mode csv`)だけ**(取り出しは `frame2text`、取り込みは `text2frame`)。
+   ツクールのプラグインコマンドからは使えない ── 一度 `形式` の引数を足したが、
+   **ゲームの画面の引数を増やさない**という判断で戻した(`@command` / `@arg` は 2.2 と同じ)。
    **CSV はテキストの射影で、ゲームのデータの写しではない** — 書くのは `text/*.txt` までで、
    そこから先は今の反映がそのまま動く(3方向マージ・祖先・衝突の目印・`.t2f-history` が全部ただで付く)。
    - 畳み方の権威は **`compile` 自身**(`lineMap` と `blockSpans`)。自前の正規表現で窓を決めない
@@ -139,8 +141,9 @@ T2F_GAME_DIR=/path/to/game npm test   # 実プロジェクトが要る2件も走
      文言として通してしまう)。空のセル・改行入り・**文言の前の空白**(タグを読むときに
      落ちるので黙って消さない)も断る。付け直したら `エラー` の列にそう書く
    - **消すかどうかの判断と、押す所の文面は1か所。** `CSV_HINTS` と `dropped()` と
-     `csvKindsOfMode()`。入口(CLI・ツクールのプラグインコマンド)が差し替えるのは
-     **押す場所の名前だけ**で、断る理由そのものは `importCsv` / `mergeRows` が決める
+     `csvKindsOfMode()`。`CSV_HINTS` が持っているのは**今ある唯一の入口(CLI)の言い方**で、
+     別の入口は `importCsv` / `mergeRows` の `hints` で差し替える。断る理由そのものは
+     どちらが呼んでも1か所が決める
 
 ## 公開 API
 
@@ -214,8 +217,8 @@ CLI は `-v`、MCP は `t2f_project_info`、拡張は「プロジェクト全体
 | 窓 | 中身 | なぜここ |
 |---|---|---|
 | `Text2Frame._internal` | `collectTextFiles` `useProjectParameters` `pluginParametersOf` `pluginReadOf` `resolveProjectParameters` `describeProjectParameters` `hasConflictMarkerInText` `missingPageReason` | `typeof module !== 'undefined'` の中なので**ゲームの中には無い**。CLI・MCP・拡張が借りる |
-| `Text2Frame._csv` | `foldToRows` `mergeRows` `importCsv` `rowsToLines` `formatCsv` `parseCsv` `COLUMNS` | **ツクールの中でも要る**(プラグインコマンドが使う)ので `_internal` の囲いに入れない。置くのは関数の参照だけで、`require` は関数の中で読む(ブラウザに `require` は無い)。`test/test_browser_load.js` が、`require` を置かない `vm` の中で起動することを毎回測る |
-| `Frame2Text._internal` | `runBatchPull` `toFlag` `setDebug` `resolveText2Frame` `buildCsvRows` `resolvePullParameters` | 同上。CSV の取り出しは CLI とプラグインコマンドが同じ `buildCsvRows` を通る |
+| `Text2Frame._csv` | `foldToRows` `mergeRows` `importCsv` `rowsToLines` `formatCsv` `parseCsv` `COLUMNS` | 入口は CLI だけだが、**`Frame2Text` が別ファイルから届く道がこれ1本**(`resolveText2Frame()._csv`)なので `_internal` の囲いに入れない。つまり**ゲームの起動時に読み込まれる側**に居る。置くのは関数の参照だけで、`require` は関数の中で読む(ブラウザに `require` は無い)。`test/test_browser_load.js` が、`require` を置かない `vm` の中で起動することを毎回測る |
+| `Frame2Text._internal` | `runBatchPull` `toFlag` `setDebug` `resolveText2Frame` `buildCsvRows` `resolvePullParameters` | 同上。CSV の取り出しは CLI が `buildCsvRows` を通る(畳み方を決めるのは1か所) |
 
 ## CLI モード
 

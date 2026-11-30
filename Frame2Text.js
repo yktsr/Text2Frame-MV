@@ -140,26 +140,6 @@
  * @value all
  * @default conversation
  *
- * @arg Format
- * @text 形式
- * @desc テキストのほかにCSVも書くかを選びます。CSVはスプレッドシートで書いてもらうための1枚の表です。
- * @type select
- * @option テキストだけ / text
- * @value text
- * @option テキストとCSV / csv
- * @value csv
- * @default text
- *
- * @arg Rows
- * @text CSVに出す行
- * @desc 形式がCSVのときだけ使います。シナリオだけにすると、タグの行と空行を出しません(戻すときは残ります)。
- * @type select
- * @option 全部 / all
- * @value all
- * @option シナリオだけ / dialogue
- * @value dialogue
- * @default all
- *
  * @param Default Scenario Folder
  * @text 出力フォルダ名
  * @desc シナリオファイルを出力するフォルダ名を設定します。デフォルトはtextです。(MZでは無視されます)
@@ -920,8 +900,7 @@
       // 引数順は @arg の並びと合わせる。単体の取り出し・一括反映と同じく
       // 出力先 -> 取り出し方法。TextBase は改名前に保存されたコマンドのため。
       this.pluginCommand('BATCH_EXPORT_MESSAGES_TO_FOLDER',
-        [args.TextFolder || args.TextBase, args.Strategy, args.Scope || 'conversation',
-          args.Format || 'text', args.Rows || 'all'])
+        [args.TextFolder || args.TextBase, args.Strategy, args.Scope || 'conversation'])
     })
   }
 
@@ -1160,9 +1139,6 @@
         // FileFolder は単発の取り出しが引数で書き換えるので、パラメータを直接読む。
         Laurus.Frame2Text.TextBase = args[0] || String((Laurus.Frame2Text.Parameters && Laurus.Frame2Text.Parameters['Default Scenario Folder']) || '') || 'text'
         Laurus.Frame2Text.BatchStrategy = batchStrategy
-        /* 形式と、CSV に出す行。**末尾に足す**ので、今までの3つだけの書き方も動き続ける。 */
-        Laurus.Frame2Text.BatchFormat = String(args[3] || 'text').toLowerCase() === 'csv' ? 'csv' : 'text'
-        Laurus.Frame2Text.BatchRows = String(args[4] || 'all').toLowerCase() === 'dialogue' ? 'dialogue' : 'all'
         Laurus.Frame2Text.ExecMode = 'BATCH_EXPORT_MESSAGES_TO_FOLDER'
         break
       }
@@ -3450,8 +3426,8 @@
       if (!meta.mapId || !meta.eventId) return ''
       return 'map' + pad3(meta.mapId) + '_event' + pad3(meta.eventId) + '_page' + (meta.pageId || '1')
     }
-    /* 取り出したテキストを1枚の CSV の行にする。**CLI の --mode csv とツクールの
-     * 「形式: CSV」が同じここを使う**(規則を2つに割らない)。ファイルは書かない。
+    /* 取り出したテキストを1枚の CSV の行にする。畳み方を決めるのはここ1か所
+     * (入口が増えても規則を2つに割らない)。ファイルは書かない。
      * 畳むのは Text2Frame の口。宛先の順はゲームのデータの順(人が読むときに追いやすい)。 */
     const buildCsvRows = function (opts) {
       const api = resolveText2Frame()
@@ -4102,37 +4078,6 @@
         (conflictSkipped.length > 0 ? '、衝突未解決で除外 ' + conflictSkipped.length + '件' : '') +
         (markerCarried.length > 0 ? '、目印ごと取り出し ' + markerCarried.length + '件' : ''))
       addMessage('[batch] 出力先: ' + outDir + '(取り出す範囲: ' + _scope + ')')
-      /* 形式が CSV なら、いま書いたテキストを1枚の表にもする。CLI の --mode csv と
-       * 同じ口を使うので、出てくる表は同じ。書き先はゲームのフォルダの scenario.csv
-       * (text/ の中には置かない ── 祖先の鍵がテキストの置き場所で決まるため)。 */
-      if (String(Laurus.Frame2Text.BatchFormat || 'text').toLowerCase() === 'csv') {
-        const csvPath = _path.resolve(BASE_PATH, 'scenario.csv')
-        // 書いたあとの名前で引き直す(新しく作ったテキストを拾うため)。
-        const built = buildCsvRows({
-          targets,
-          index: indexTexts(outDir),
-          gameRoot: BASE_PATH,
-          rows: Laurus.Frame2Text.BatchRows || 'all'
-        })
-        if (!built) {
-          addWarning('[batch] CSV を書くには Text2Frame プラグインが必要です。同じプロジェクトに導入してください。')
-          console.error('[batch] CSV export requires the Text2Frame plugin')
-        } else {
-          try {
-            require('fs').writeFileSync(csvPath, built.text, 'utf8')
-            addMessage('[batch] CSV: ' + csvPath + ' (' + built.rows.length + '行' +
-              (String(Laurus.Frame2Text.BatchRows) === 'dialogue' ? '、シナリオだけ' : '') + ')')
-          } catch (e) {
-            addWarning('[batch] CSV を書けませんでした: ' + String((e && e.message) || e))
-            console.error('[batch] cannot write ' + csvPath + ': ' + String((e && e.message) || e))
-          }
-          if (built.broken.length > 0) {
-            addWarning('[batch] 文法が通らないテキスト ' + built.broken.length +
-              '件は、1行1行そのまま CSV に出しました(エラーの列に理由があります)。')
-            console.warn('[batch] csv kept as raw lines: ' + built.broken.join(', '))
-          }
-        }
-      }
       if (_duplicated.length > 0) {
         addWarning('[batch] 同じ行き先のテキストが複数あるため ' + _duplicated.length + '件を見送りました。どれか1つにしてください。')
         _duplicated.forEach(function (key) {
@@ -4560,7 +4505,7 @@ if (typeof require !== 'undefined' && typeof require.main !== 'undefined' && req
     const scope = String(options.scope || 'conversation').toLowerCase()
     const which = String(options.rows || 'all').toLowerCase()
     const targets = module.exports.enumerateTargets(dataDir, { scope, index })
-    /* 畳むのは本体の口。ツクールの「形式: CSV」と同じ所を使う(規則を2つに割らない)。 */
+    /* 畳むのは本体の口(_csv)。畳み方を決める所を2つに割らない。 */
     const built = module.exports._internal.buildCsvRows({
       targets,
       index,

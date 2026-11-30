@@ -324,6 +324,43 @@ describe('text2frame --mode csv refuses what it cannot trust', function () {
     })
   })
 
+  /* メモの列はゲームに入らず、テキストには残る(しまう先はコメントアウト行)。
+   * だから取り出し直しても消えない ── 消えると、シートに書いた申し送りが毎回消える。 */
+  it('keeps a memo out of the game and in the text, so a re-export still has it', function () {
+    const list = rows()
+    const at = list.findIndex(function (r) { return r.本文 === 'こんにちは' })
+    list[at].メモ = 'イラスト担当さんへ: 笑顔で'
+    put(list)
+    expect(run().status).to.equal(0)
+
+    const file = path.join(root, 'text', 'map001_event001_page1.txt')
+    expect(fs.readFileSync(file, 'utf8')).to.contain('% イラスト担当さんへ')
+    expect(fs.readFileSync(path.join(root, 'data', 'Map001.json'), 'utf8')).to.not.contain('イラスト担当')
+
+    // 出し直すと、メモの列に戻ってくる。
+    expect(cp.spawnSync('node', [f2t, '--mode', 'csv', '--root', root], { encoding: 'utf8' }).status).to.equal(0)
+    const again = rows().filter(function (r) { return r.メモ })
+    expect(again).to.have.lengthOf(1)
+    expect(again[0].メモ).to.equal('イラスト担当さんへ: 笑顔で')
+    expect(again[0].本文).to.equal('こんにちは')
+  })
+
+  /* シートに出ていない宛先まで反映しない。「シートを戻した」つもりの操作が
+   * テキスト全体の反映になると、別の宛先で進めていた編集を巻き込む。 */
+  it('leaves the targets the sheet does not mention alone', function () {
+    const mine = rows().filter(function (r) { return r.宛先 !== 'map001_event001_page2' })
+    expect(mine.length).to.be.below(rows().length)
+    put(mine)
+    const other = path.join(root, 'text', 'map001_event001_page2.txt')
+    fs.writeFileSync(other, fs.readFileSync(other, 'utf8').replace('2ページ目', 'テキストだけ直した'))
+
+    expect(run().status).to.equal(0)
+    const two = JSON.parse(fs.readFileSync(path.join(root, 'data', 'Map001.json'), 'utf8'))
+      .events[1].pages[1].list
+      .filter(function (c) { return c.code === 401 }).map(function (c) { return c.parameters[0] })
+    expect(two).to.eql(['2ページ目'])
+  })
+
   it('keeps going for the other targets when one is refused', function () {
     // 1件だけ壊す。残りは通ること(1件のせいで全部止めない)。
     const list = rows().map(function (x) {

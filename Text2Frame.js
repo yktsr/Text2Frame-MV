@@ -216,32 +216,6 @@
  * @value overwrite
  * @default add
  *
- * @arg Format
- * @text 形式
- * @desc CSVを選ぶと、ゲームのフォルダのscenario.csvをテキストに当ててから反映します。スプレッドシートで書いてもらった表を戻すときに使います。
- * @type select
- * @option テキストだけ / text
- * @value text
- * @option CSVから / csv
- * @value csv
- * @default text
- *
- * @arg AllowDelete
- * @text 消えた行を消す
- * @desc 形式がCSVのときだけ使います。シートから消えた行を、テキストからも消します。既定では消さずに止まります。
- * @type boolean
- * @on 消す
- * @off 消さない(止まる)
- * @default false
- *
- * @arg Force
- * @text 多すぎる書き換えも通す
- * @desc 形式がCSVのときだけ使います。1つの宛先の半分を超える行が変わっていても通します。既定では止まります(列ずれの事故を拾うため)。
- * @type boolean
- * @on 通す
- * @off 止まる
- * @default false
- *
  *
  * @command START_DATA_SYNC
  * @text テキストとゲームの同期を開始
@@ -4585,7 +4559,7 @@
       // 引数順は @arg の並びと合わせる。単体の取り込みと同じく取り込み元が先。
       // 取り込み元 -> 反映方法。
       this.pluginCommand('BATCH_IMPORT_MESSAGES_FROM_FOLDER',
-        [args.TextFolder, args.Strategy, args.Format || 'text', args.AllowDelete, args.Force])
+        [args.TextFolder, args.Strategy])
     })
     PluginManager.registerCommand('Text2Frame', 'START_DATA_SYNC', function (args) {
       // 引数順は @arg の並びと合わせる。
@@ -4651,14 +4625,6 @@
 
   // マップのデータファイル名。ID は3桁に揃える(ツクールの決まり)。
   const mapFileName = function (mapId) { return 'Map' + ('000' + String(mapId)).slice(-3) + '.json' }
-
-  /* 入/切の畳み方。「文字列の 'false' と真偽値の false は切、それ以外は入」。
-   * Frame2Text の toFlag と同じ規則 ── 同じ名前・同じ中身にしてある。
-   * 本体は Frame2Text に依存できない(向きが逆になる)ので、ここにも置く。 */
-  const toFlag = function (value, whenUnset) {
-    if (value === undefined || value === null || value === '') return !!whenUnset
-    return String(value) !== 'false'
-  }
 
   if (typeof PluginManager === 'undefined') {
     // for test, command line
@@ -5550,11 +5516,6 @@
          * IMPORT_* が実行のたびに書き換えるので、読み込み時に控えたほうを見る。 */
         Laurus.Text2Frame.ImportFolder = args[0] || Laurus.Text2Frame.DefaultFileFolder || 'text'
         Laurus.Text2Frame.BatchStrategy = resolveImportStrategy(args[1])
-        /* 形式と、CSV のときだけ効く2つ。**末尾に足す**ので、今までの2つだけの
-         * 書き方も動き続ける。入/切の畳み方は他と同じ toFlag(既定は切)。 */
-        Laurus.Text2Frame.BatchFormat = String(args[2] || 'text').toLowerCase() === 'csv' ? 'csv' : 'text'
-        Laurus.Text2Frame.BatchAllowDelete = toFlag(args[3], false)
-        Laurus.Text2Frame.BatchForce = toFlag(args[4], false)
         Laurus.Text2Frame.ExecMode = 'BATCH_IMPORT_MESSAGES_FROM_FOLDER'
         break
       }
@@ -11991,98 +11952,6 @@
       return true
     }
 
-    /* ツクールの画面からの CSV 取り込み。当てるのは CLI と同じ口(importCsv)で、
-     * ここがするのは、ファイルの場所を決めて、結果を $gameMessage とコンソールに出して、
-     * 報告の CSV を書くことだけ。宛先の一覧と索引は Frame2Text から借りる
-     * (あちらが持っている仕組みをもう一度書かない)。 */
-    const runCsvImport = function () {
-      if (typeof require === 'undefined') {
-        addWarning('[csv] Node.js environment not available')
-        return
-      }
-      const _fs = require('fs')
-      const _path = require('path')
-      // ゲームのフォルダ。runBatchImport と同じ出し方(推測で cwd に落とさない)。
-      const { BASE_PATH } = getDirParams()
-      const f2t = (function () {
-        try {
-          const glob = (typeof globalThis !== 'undefined')
-            ? globalThis
-            : (typeof window !== 'undefined') ? window : null
-          return (glob && glob.$LaurusFrame2Text) || null
-        } catch (e) { return null }
-      })()
-      if (!f2t || !f2t.indexTexts || !f2t.enumerateTargets) {
-        addWarning('[csv] CSV の取り込みには Frame2Text プラグインが必要です。同じプロジェクトに導入してください。')
-        console.error('[csv] CSV import requires the Frame2Text plugin')
-        return
-      }
-      const csvPath = _path.resolve(BASE_PATH, 'scenario.csv')
-      if (!_fs.existsSync(csvPath)) {
-        addWarning('[csv] CSV がありません: ' + csvPath)
-        addWarning('[csv] 先に「フォルダへ一括取り出し」を形式=CSV で実行してください。')
-        return
-      }
-      const dataDir = _path.resolve(BASE_PATH, 'data')
-      const textDir = _path.resolve(BASE_PATH, Laurus.Text2Frame.ImportFolder || 'text')
-      const index = f2t.indexTexts(textDir)
-      const outcome = importCsv({
-        csvText: _fs.readFileSync(csvPath, 'utf8'),
-        targets: f2t.enumerateTargets(dataDir, { scope: 'all', index }),
-        index,
-        gameRoot: BASE_PATH,
-        dataDir,
-        // CSV は「シートで直したものを戻す」操作なので、既定は統合(add は内容が二重になる)。
-        strategy: Laurus.Text2Frame.BatchStrategy === 'overwrite' ? 'overwrite' : 'merge',
-        allowDelete: toFlag(Laurus.Text2Frame.BatchAllowDelete, false),
-        force: toFlag(Laurus.Text2Frame.BatchForce, false),
-        isDebug: Laurus.Text2Frame.IsDebug
-      })
-      if (outcome.fatal) {
-        addWarning('[csv] ' + outcome.fatal)
-        console.error('[csv] ' + outcome.fatal)
-        return
-      }
-      addMessage('[csv] 取り込み完了: 成功 ' + outcome.applied + '件、失敗 ' + outcome.failed + '件' +
-        (outcome.untouched > 0 ? '、中身の行が無かった宛先 ' + outcome.untouched + '件' : '') +
-        (outcome.conflicts > 0 ? '、衝突 ' + outcome.conflicts + '件' : ''))
-      const resultPath = csvPath.replace(/(\.csv)?$/i, '') + '.result.csv'
-      try {
-        _fs.writeFileSync(resultPath, formatCsv(outcome.report, outcome.columns), 'utf8')
-        addMessage('[csv] 行ごとの結果: ' + resultPath)
-      } catch (e) {
-        addWarning('[csv] 結果の表を書けませんでした: ' + String((e && e.message) || e))
-      }
-      const LINES = 5
-      outcome.rowProblems.slice(0, LINES).forEach(function (one) { addWarning('[csv] ' + one) })
-      outcome.rowProblems.forEach(function (one) { console.warn('[csv] ' + one) })
-      const failures = outcome.results.filter(function (r) { return !r.ok })
-      failures.slice(0, LINES).forEach(function (r) {
-        addWarning('[csv] ' + r.key + ': ' + r.reason)
-        /* 理由が「断りました」だけだと、ツクールの画面には何も伝わらない ── 詳しい理由は
-         * 行ごとに付いていて、コンソールは遊んでいる人には見えない。先頭の1つは画面に出す。 */
-        const first = (r.problems || [])[0]
-        if (first) addWarning('       ' + first.detail)
-      })
-      failures.forEach(function (r) {
-        console.warn('[csv] ' + r.key + ': ' + r.reason)
-        ;(r.problems || []).forEach(function (pr) { console.warn('       ' + pr.detail) })
-      })
-      // 文面は importCsv が決める。ここは宛先を添えて並べるだけ。
-      outcome.results.forEach(function (r) {
-        (r.notes || []).forEach(function (one) { console.warn('[csv] ' + r.key + ': ' + one) })
-      })
-      if (outcome.conflicts > 0) {
-        addWarning('[csv] 衝突しました。ゲームに両方の版を目印付きで書いてあります。')
-        addWarning('[csv] ツクールで残す方を決めて目印3行を消したあと、もう一度取り出してください。')
-      }
-      if (outcome.applied > 0) {
-        addMessage('\n')
-        addMessage(RESTART_NOTICE)
-        console.log(RESTART_NOTICE)
-      }
-    }
-
     /* 一括反映の本体。BATCH_IMPORT_MESSAGES_FROM_FOLDER と、START_DATA_SYNC の初回同期の
      * 両方から呼ぶ。o: { importFolder, strategy }
      * 戻り値: { ok, fail, root } */
@@ -12229,11 +12098,14 @@
     const CSV_DIALOGUE_KINDS = { セリフ: true, 選択肢: true, 選択肢枠: true, スクロール: true }
     /* 「どうすればいいか」の言い方だけが入口ごとに違う(CLI は引数、ツクールは選択肢)。
      * **断る理由そのものは1か所が決める。** 呼ぶ側は押す場所の名前だけ差し替える。 */
+    /* 断られた人が「どこを押せばいいか」。**断る理由は1か所、言い方は入口ごと** ──
+     * ここに置くのは今ある唯一の入口(CLI)の言い方で、別の入口は o.hints で差し替える
+     * (ツクールの画面を名指ししていた版があったが、あちらから CSV は使えない)。 */
     const CSV_HINTS = {
-      allowDelete: '「消えた行を消す」を選んでください',
-      force: '「多すぎる書き換えも通す」を選んでください',
-      pull: '「フォルダへ一括取り出し」を実行してください',
-      rowsAll: '「フォルダへ一括取り出し」を 形式=CSV・CSVに出す行=全部 で出し直してください'
+      allowDelete: '--allow-delete を付けてください',
+      force: '--force を付けてください',
+      pull: '取り出してください: npx frame2text --mode batch',
+      rowsAll: '全部の行で出し直してください: npx frame2text --mode csv --rows all'
     }
     /* 選択肢の行を消せない理由。番人と、消えた行の案内の**両方**が読む。 */
     const CSV_WHY_CHOICE = '選択肢の行を1つだけ消すと、分岐の中身は残るので分岐の外に出ます' +
@@ -12853,8 +12725,9 @@
       return { columns: head, rows }
     }
 
-    /* CSV の行を、テキストに当ててゲームへ反映する。**CLI とツクールのプラグインコマンドが
-     * 同じここを使う**(規則を2つに割らない)。ファイルの場所を探すのは呼ぶ側の仕事なので、
+    /* CSV の行を、テキストに当ててゲームへ反映する。**断る理由を決めるのはここ1か所**
+     * (入口が増えても規則を2つに割らない。言い方だけ o.hints で差し替える)。
+     * ファイルの場所を探すのは呼ぶ側の仕事なので、
      * 宛先の一覧(targets)とテキストの索引(index)は渡してもらう。
      *
      * 返すのは、報告に要るものだけ:
@@ -13129,10 +13002,13 @@
     }
 
     Laurus.Text2Frame.export = { compile, applyThreeWayMerge, applyMergePull, applyTextFile, applyCommandsToData, commandsEqual, resolveStrategy, readBaseText, saveBaseText, deriveBaseId, baseIdForTarget, baseDirForTextDir, getMessageDefaults, restoreAuthoredLines: restoreAuthoredLinesChecked, parseFrontMatter }
-    /* CSV の口。ゲームの中にも要る(プラグインコマンドが使う)ので _internal の囲いには
-     * 入れない。ここに置くのは関数の参照だけで、require は関数の中で読む(ブラウザには
-     * 無い)。列挙しないので、公開 API の一覧(Object.keys)には出ない。
-     * test/test_browser_load.js が、ゲームと同じ入れ物で読み込めることを測っている。 */
+    /* CSV の口。**ツクールの画面からは使わない**(入口は CLI だけ)が、ここに置くのは
+     * `Frame2Text` が別ファイルから届く道がこれ1本だから ── あちらは
+     * `resolveText2Frame()._csv` で引く(ゲームの中では global、Node では require)。
+     * 列挙しないので、公開 API の一覧(Object.keys)には出ない。
+     * 畳む所は IIFE の直書きなので、誰も呼ばなくてもゲームの起動時に読み込まれる。
+     * だから `require` は関数の中で読み(ブラウザに `require` は無い)、
+     * test/test_browser_load.js が、ゲームと同じ入れ物で起動することを毎回測る。 */
     Object.defineProperty(Laurus.Text2Frame.export, '_csv', {
       value: {
         foldToRows,
@@ -13217,14 +13093,6 @@
     }
 
     if (Laurus.Text2Frame.ExecMode === 'BATCH_IMPORT_MESSAGES_FROM_FOLDER') {
-      /* 形式が CSV なら、まずゲームのフォルダの scenario.csv をテキストに当てて
-       * ゲームへ反映する。当てるのは CLI と同じ口(importCsv)。
-       * **そのあと一括反映は走らせない** ── CSV が触っていない宛先まで反映すると、
-       * 「CSV を戻した」つもりの操作が、テキスト全体の反映になってしまう。 */
-      if (String(Laurus.Text2Frame.BatchFormat || 'text').toLowerCase() === 'csv') {
-        runCsvImport()
-        return
-      }
       runBatchImport({
         importFolder: Laurus.Text2Frame.ImportFolder,
         strategy: Laurus.Text2Frame.BatchStrategy || 'add'
@@ -13690,9 +13558,9 @@ if (typeof require !== 'undefined' && typeof require.main !== 'undefined' && req
       console.log(JSON.stringify(module.exports.compile(readFrontMatter(data).body), null, 2))
     })
   } else if (options.mode === 'csv') {
-    /* スプレッドシートで書いてもらった CSV を、ゲームへ戻す。
-     * 当てるのは本体の口(_csv.importCsv)で、ツクールのプラグインコマンドと同じもの。
-     * ここがするのは、ファイルの場所を決めて、結果を印字して、報告の CSV を書くことだけ。 */
+    /* スプレッドシートで書いてもらった CSV を、ゲームへ戻す。当てるのは本体の口
+     * (_csv.importCsv)。ここがするのは、ファイルの場所を決めて、結果を印字して、
+     * 報告の CSV を書くことだけ。 */
     const F2T = require('./Frame2Text.js')
     const csv = module.exports._csv
     const csvPath = fromRoot(singleTextPath) || path.join(cliRoot, 'scenario.csv')
@@ -13725,13 +13593,7 @@ if (typeof require !== 'undefined' && typeof require.main !== 'undefined' && req
       allowDelete: !!options.allowDelete,
       force: !!options.force,
       maxChange: options.maxChange,
-      isDebug: options.verbose,
-      hints: {
-        allowDelete: '--allow-delete を付けてください',
-        force: '--force を付けてください',
-        pull: '取り出してください: npx frame2text --mode batch',
-        rowsAll: '全部の行で出し直してください: npx frame2text --mode csv --rows all'
-      }
+      isDebug: options.verbose
     })
     if (outcome.fatal) {
       throw new Error(outcome.fatal)
