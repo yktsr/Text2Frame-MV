@@ -450,6 +450,39 @@ describe('t2f-sync controller', function () {
       mapBefore = fs.readFileSync(path.join(tmp, 'data', 'Map001.json'), 'utf8')
     })
 
+    it('uses explicit defaults in both directions and controls tag omission', function () {
+      fs.mkdirSync(path.join(tmp, 'js', 'plugins'), { recursive: true })
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins', 'Text2Frame.js'), '')
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins', 'Frame2Text.js'), '')
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins.js'), '$plugins = ' + JSON.stringify([
+        { name: 'Text2Frame', status: true, parameters: { 'Default Background': '透明', 'Default Window Position': '上', 'Comment Out Char': '%' } },
+        { name: 'Frame2Text', status: true, parameters: { OmitDefaultTags: 'false' } }
+      ]) + ';')
+      const flags = ['--background', 'Window', '--window-position', 'Bottom', '--omit-default-tags', 'true']
+      let r = runCli(['once', '--direction', 'pull', '--scope', 'nonempty', '--strategy', 'overwrite'].concat(flags))
+      expect(r.status, r.stderr).to.equal(0)
+      expect(fs.readFileSync(evText(), 'utf8')).to.not.match(/Background|WindowPosition|背景|位置/)
+      r = runCli(['once', '--direction', 'push', '--strategy', 'overwrite'].concat(flags))
+      expect(r.status, r.stderr).to.equal(0)
+      expect(mapList()[0].parameters.slice(2, 4)).to.eql([0, 2])
+      r = runCli(['once', '--direction', 'pull', '--scope', 'nonempty', '--strategy', 'overwrite', '--omit-default-tags', 'false'])
+      expect(r.status, r.stderr).to.equal(0)
+      expect(fs.readFileSync(evText(), 'utf8')).to.match(/Background|背景/)
+      r = runCli(['once', '--direction', 'pull', '--scope', 'nonempty', '--strategy', 'overwrite'])
+      expect(r.status, r.stderr).to.equal(0)
+      expect(fs.readFileSync(evText(), 'utf8')).to.match(/Background|背景/)
+      r = runCli(['once', '--direction', 'push', '--strategy', 'overwrite'])
+      expect(r.status, r.stderr).to.equal(0)
+      expect(mapList()[0].parameters.slice(2, 4)).to.eql([0, 2])
+    })
+
+    it('rejects invalid explicit message defaults before syncing', function () {
+      const r = runCli(['once', '--background', 'invalid'])
+      expect(r.status).to.not.equal(0)
+      expect(r.stderr).to.contain('background')
+      touchedNothing()
+    })
+
     it('shows the usage and writes nothing when run without arguments', function () {
       const r = runCli([])
       expect(r.status, r.stderr).to.equal(0)
