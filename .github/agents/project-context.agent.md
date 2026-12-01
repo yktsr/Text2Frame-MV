@@ -216,9 +216,9 @@ CLI は `-v`、MCP は `t2f_project_info`、拡張は「プロジェクト全体
 
 | 窓 | 中身 | なぜここ |
 |---|---|---|
-| `Text2Frame._internal` | `collectTextFiles` `useProjectParameters` `pluginParametersOf` `pluginReadOf` `resolveProjectParameters` `describeProjectParameters` `hasConflictMarkerInText` `missingPageReason` | `typeof module !== 'undefined'` の中なので**ゲームの中には無い**。CLI・MCP・拡張が借りる |
-| `Text2Frame._csv` | `foldToRows` `mergeRows` `importCsv` `rowsToLines` `formatCsv` `parseCsv` `COLUMNS` | 入口は CLI だけだが、**`Frame2Text` が別ファイルから届く道がこれ1本**(`resolveText2Frame()._csv`)なので `_internal` の囲いに入れない。つまり**ゲームの起動時に読み込まれる側**に居る。置くのは関数の参照だけで、`require` は関数の中で読む(ブラウザに `require` は無い)。`test/test_browser_load.js` が、`require` を置かない `vm` の中で起動することを毎回測る |
-| `Frame2Text._internal` | `runBatchPull` `toFlag` `setDebug` `resolveText2Frame` `buildCsvRows` `resolvePullParameters` | 同上。CSV の取り出しは CLI が `buildCsvRows` を通る(畳み方を決めるのは1か所) |
+| `Text2Frame._internal` | `collectTextFiles` `useProjectParameters` `pluginParametersOf` `pluginReadOf` `resolveProjectParameters` `describeProjectParameters` `hasConflictMarkerInText` `missingPageReason` | CLI・MCP・拡張が借りる。付けるのは `_csv` と同じ所(共有 API を組み立てる所)── あの束は**プラグインコマンドが走るたびに作り直されてグローバルも差し替わる**ので、ファイルの下で一度付けるだけだと**最初のコマンドでグローバルから消え**、`Frame2Text` の読み口(`api._internal &&` の番人つき)が黙って noop に落ちる。だから**ゲームの中にも居る**が、`pluginReadOf` が最初の行で `PluginManager` を見て何もしないので死んだまま |
+| `Text2Frame._csv` | `foldToRows` `mergeRows` `importCsv` `rowsToLines` `formatCsv` `parseCsv` `COLUMNS` | 入口は CLI だけだが、**`Frame2Text` が別ファイルから届く道がこれ1本**(`resolveText2Frame()._csv`)なので、共有 API を組み立てる所で付ける。つまり**ゲームの起動時に読み込まれる側**に居る。置くのは関数の参照だけで、`require` は関数の中で読む(ブラウザに `require` は無い)。`test/test_browser_load.js` が、`require` を置かない `vm` の中で起動することを毎回測る |
+| `Frame2Text._internal` | `runBatchPull` `toFlag` `setDebug` `resolveText2Frame` `buildCsvRows` `resolvePullParameters` | こちらは `module.exports` に1度だけ付ける(**ゲームの中には無い**)。読むのは自分の CLI だけで、グローバル越しに引く者が居ないので上の差し替えが届かない。CSV の取り出しは CLI が `buildCsvRows` を通る(畳み方を決めるのは1か所) |
 
 ## CLI モード
 

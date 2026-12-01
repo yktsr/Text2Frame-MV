@@ -87,7 +87,7 @@ describe('loading the plugins the way a deployed game does', function () {
   })
 
   /* CSV の入口は CLI だけだが、**畳む所は IIFE の直書きに居る**(Frame2Text が別ファイルから
-   * 届く道がこれ1本なので、窓は _internal の囲いに入れられない)。つまりゲームの起動時に
+   * 届く道がこれ1本なので、共有 API を組み立てる所で窓を開ける)。つまりゲームの起動時に
    * 走る側に居る。ここに置くものが Node のものに触ると、公開(web)に配ったゲームが
    * 読み込みごと落ちる。関数の参照だけを置き、require は関数の中で読む、という規律を
    * ここで固める。 */
