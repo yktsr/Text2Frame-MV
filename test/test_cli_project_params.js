@@ -84,6 +84,29 @@ describe('the command line and the game\'s own settings', function () {
   }
 
   describe('pulling', function () {
+    it('uses explicit background and position without installed plugins in both pull CLIs', function () {
+      fs.writeFileSync(path.join(root, 'js', 'plugins.js'), plugins())
+      const flags = ['--background', 'Transparent', '--window-position', 'Top']
+      run('frame2text', ['--mode', 'batch', '--scope', 'all', '--strategy', 'overwrite'].concat(flags))
+      expect(pulledText()).to.not.match(/<(?:背景|Background|位置|WindowPosition):/)
+
+      const sync = cp.spawnSync('node', [path.resolve(__dirname, '..', 't2f-sync.js'), 'once',
+        '--direction', 'pull', '--scope', 'all', '--strategy', 'overwrite'].concat(flags),
+      { cwd: root, encoding: 'utf8' })
+      expect(sync.status, sync.stderr).to.equal(0)
+      expect(pulledText()).to.not.match(/<(?:背景|Background|位置|WindowPosition):/)
+
+      run('frame2text', ['--mode', 'batch', '--scope', 'all', '--strategy', 'overwrite',
+        '--background', 'Window', '--window-position', 'Bottom'])
+      expect(pulledText()).to.match(/<(?:背景|Background):/)
+      expect(pulledText()).to.match(/<(?:位置|WindowPosition):/)
+
+      writeTagless()
+      run('text2frame', ['--mode', 'batch', '--strategy', 'overwrite'].concat(flags))
+      expect(headOfGame()[2]).to.equal(GAME.background)
+      expect(headOfGame()[3]).to.equal(GAME.position)
+    })
+
     it('omits the tags the game itself would fill back in', function () {
       run('frame2text', ['--mode', 'batch', '--scope', 'all'])
 

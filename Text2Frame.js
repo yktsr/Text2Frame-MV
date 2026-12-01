@@ -13002,6 +13002,8 @@
     }
 
     Laurus.Text2Frame.export = { compile, applyThreeWayMerge, applyMergePull, applyTextFile, applyCommandsToData, commandsEqual, resolveStrategy, readBaseText, saveBaseText, deriveBaseId, baseIdForTarget, baseDirForTextDir, getMessageDefaults, restoreAuthoredLines: restoreAuthoredLinesChecked, parseFrontMatter }
+    // コマンド実行ごとに共有 API が作り直されるため、設定の窓も毎回付け直す。
+    Object.defineProperty(Laurus.Text2Frame.export, '_internal', { value: { collectTextFiles, useProjectParameters, pluginParametersOf, pluginReadOf, resolveProjectParameters, describeProjectParameters, hasConflictMarkerInText, missingPageReason } })
     /* CSV の口。**ツクールの画面からは使わない**(入口は CLI だけ)が、ここに置くのは
      * `Frame2Text` が別ファイルから届く道がこれ1本だから ── あちらは
      * `resolveText2Frame()._csv` で引く(ゲームの中では global、Node では require)。
@@ -13248,11 +13250,6 @@
   Game_Interpreter.prototype.pluginCommandText2Frame('LIBRARY_EXPORT', [0])
   if (typeof module !== 'undefined') {
     module.exports = Laurus.Text2Frame.export
-    /* このファイルの後半(CLI)は IIFE の外にあるので、中の関数が見えない。かといって
-     * トップレベルに置くと、プラグインとして入れたときに他のプラグインと名前を取り合う
-     * (同名の宣言があると読み込みごと失敗する)。内部用の窓口ごしに渡す。
-     * 列挙しないので、公開 API の一覧(Object.keys)には出ない。 */
-    Object.defineProperty(module.exports, '_internal', { value: { collectTextFiles, useProjectParameters, pluginParametersOf, pluginReadOf, resolveProjectParameters, describeProjectParameters, hasConflictMarkerInText, missingPageReason } })
   }
 })()
 

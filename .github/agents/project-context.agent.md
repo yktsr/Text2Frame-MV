@@ -237,8 +237,8 @@ node Frame2Text.js -m map|common|decompile|batch|csv [-t text] [-d data] [--root
 #   -w と --omit-default-tags は**既定を宣言していない** ── 付けなければそのゲームの Frame2Text の設定に従う
 #   翻訳用(会話のみ)は CLI には無く decompile の translationOnly / 拡張の exportConversationOnly
 # 双方向同期コントローラ(npm run sync = start / sync_once = once)。引数なしは使い方を出すだけ
-node t2f-sync.js start|once [--direction both|push|pull] [-t text] [-d data] [--root dir] [-s merge|overwrite] [-w <true/false>] [--scope ...] [--debounce ms] [--poll]
-#   -w も既定を宣言していない(付けなければそのゲームの設定に従う)
+node t2f-sync.js start|once [--direction both|push|pull] [-t text] [-d data] [--root dir] [-s merge|overwrite] [-w <true/false>] [--scope ...] [--background <名前>] [--window-position <名前>] [--omit-default-tags <true/false>] [--debounce ms] [--poll]
+#   -w と追加した3つは既定を宣言していない(付けなければそのゲームの設定に従う)。背景と位置は両方向に渡す
 #   start = START_DATA_SYNC と同じ(一度そろえてから見張る)。once = 一度だけ   --scope の既定は custom(見出し情報付きテキストだけ)
 #   1プロセスが両方向を持つのでループガードが確実。applyTextFile には baseRoot を渡して祖先を root 基準に揃える
 # MCP サーバ。クライアント(Claude Code / VS Code)が起こし、標準入出力で話す。手で叩くものではない
