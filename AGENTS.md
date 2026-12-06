@@ -46,6 +46,9 @@ RPGツクール MV/MZ のイベントとテキストを相互変換するプラ�
 **明示は `undefined`(と空文字)が「指定なし」。** 入口が既定値を畳んで渡すと、そのゲームの設定に
 従う道が消える ── CLI の `-w` / `--omit-default-tags` と拡張の `englishTag` / `omitDefaultTags` は、
 そのために**既定を宣言していない**。足すときも宣言しない。
+**ただし拡張では宣言しないだけでは足りない** ── VS Code は `default` の無い設定に型から既定を
+入れる(boolean なら `false`)ので、`get()` は未設定でも `false` を返す。入/切の設定は
+`optionalFlag`(`inspect` を見る)で読む。見分け方は `src/settingValue.ts` の1か所。
 `applyTextFile` は中でもう一度 `COMMAND_LINE` を通るので、明示した値をその束へ受け渡す
 (`carryExplicitParameters`)── **渡さないと内側の窓が外側の明示を踏む。**
 

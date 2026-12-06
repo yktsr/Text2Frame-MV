@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { baseSnapshotPath, commonEventsPathFor, fillParamsFor, gameRootFor, historyKeep, loadModule, mapPathFor, parseFrontMatter, recordDataState, saveBaseSnapshot, snapshotKeyForTarget, workspaceRootFor } from './compiler';
+import { baseSnapshotPath, commonEventsPathFor, fillParamsFor, gameRootFor, historyKeep, loadModule, mapPathFor, optionalFlag, parseFrontMatter, recordDataState, saveBaseSnapshot, snapshotKeyForTarget, workspaceRootFor } from './compiler';
 import { relLabel } from './db/files';
 import { noteWrite, withHistory } from './db/history';
 import { loadCompiler } from './deploy';
@@ -124,7 +124,7 @@ function loadText2Frame(context: vscode.ExtensionContext, workspaceRoot: string 
 /* 未設定を undefined で返す。true に寄せると「指定なし」が消えて、そのゲームの
  * Frame2Text の設定に従う道が消える(本体の優先順位は 明示 > ゲーム > 出荷時)。 */
 function englishTagSetting(): boolean | undefined {
-    return vscode.workspace.getConfiguration('text2frame').get<boolean>('englishTag');
+    return optionalFlag('englishTag');
 }
 
 /**
@@ -133,7 +133,7 @@ function englishTagSetting(): boolean | undefined {
  * game is unchanged either way. Off means every message carries its full tag line.
  */
 function omitDefaultTagsSetting(): boolean | undefined {
-    return vscode.workspace.getConfiguration('text2frame').get<boolean>('omitDefaultTags');
+    return optionalFlag('omitDefaultTags');
 }
 
 /** Build a minimal front matter header from a target. */

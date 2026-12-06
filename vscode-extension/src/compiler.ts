@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import { commentCharFrom, SHIPPED_COMMENT_CHAR } from './commentChar';
 import { isHistoryCopy, noteWrite } from './db/history';
 import { tr } from './db/lang';
+import { userSetValue } from './settingValue';
 
 /**
  * Shared helpers for loading the Text2Frame / Frame2Text compilers in-process
@@ -225,6 +226,17 @@ export function workspaceRootFor(document?: vscode.TextDocument): string | undef
 /** 反映のしかた(設定 text2frame.strategy、既定は統合)。 */
 export function strategySetting(): string {
     return vscode.workspace.getConfiguration('text2frame').get<string>('strategy') || 'merge';
+}
+
+/**
+ * 入/切の設定。**未設定は undefined** で返す(そのゲームの設定に従わせるため)。
+ *
+ * `get()` を使わないのは、VS Code が `default` を宣言していない設定に型から既定を
+ * 入れるから ── boolean は false になり、未設定と「切」が区別できなくなる。
+ * 見分け方は settingValue.ts に1か所だけ置いてある。
+ */
+export function optionalFlag(key: string): boolean | undefined {
+    return userSetValue(vscode.workspace.getConfiguration('text2frame').inspect<boolean>(key));
 }
 
 /** そのフォルダでのフォルダ名の設定。空文字は未設定と同じに扱う。 */

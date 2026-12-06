@@ -178,6 +178,10 @@ T2F_GAME_DIR=/path/to/game npm test   # 実プロジェクトが要る2件も走
 **明示は「未指定」と区別できる形で渡す。** `undefined`(と空文字)が「指定なし」。入口が既定値を
 畳んで渡すと、そのゲームの設定に従う道が消える ── CLI の `-w` と `--omit-default-tags`、拡張の
 `englishTag` / `omitDefaultTags` は、そのために**既定を宣言していない**。
+拡張では宣言しないだけでは足りない ── VS Code が `default` の無い設定に型から既定を入れる
+(boolean なら `false`)ので、`get()` は未設定でも `false` を返す。入/切は `optionalFlag`
+(`inspect` を見て、人が入れた値だけを採る。判断は `src/settingValue.ts` の1か所)で読む。
+番人は `vscode-extension/test/test_settingValue.js`。
 読めない値を明示したときは**投げる**(ゲームの設定の間違いは、黙って出荷時の既定に戻す)。
 投げるのは背景と位置だけ ── **コメント文字はどんな字でも通る**(正規表現の部品ではなく字面として
 照らすので、`.` や `(` も1文字として効く。拡張の色分けも同じ扱い)。
@@ -269,7 +273,7 @@ node t2f-mcp.js [--root dir] [-t text] [-d data] [-s merge|overwrite] [--scope .
 - 反映・取り出しの流れは **読む → 下書き(`planPull` / `dryRun.tryApply`) → 確かめる(`review`) → 当てる(`commitPull` / `applyTextFile`)** で、全体が `withHistory` に包まれて `.t2f-history` に前像が残る。
 - **コンパイラの読込**: 生 `Text2Frame.js`/`Frame2Text.js` を `require`(ブラウザ向け `*.cjs.js` は Node builtin を解決できないため使わない)。解決順: 設定 `text2frame.modulePath` → 同梱 `lib/` → モノレポ兄弟 `../` → ワークスペース。フロントマターから解決した**絶対パス**を `applyTextFile` に渡す(拡張ホストでは `process.mainModule` が無いため、本体側も cwd フォールバック済み)。
 - コマンドは59個(`contributes.commands`。ラベルは `package.nls.json` / `package.nls.ja.json` で ja/en 両対応)。中心は方向×範囲: `deployCurrentFile`「ゲームに反映(このファイル)」/ `deployAll`「(すべて)」/ `exportCurrentFile`「ゲームから取り出す(このファイル)」/ `exportAll`「(すべて)」/ `repullOverwrite`「全部取り直す(上書き)」/ `exportConversationOnly`「会話のみ書き出し」/ `showCompiledJson` / `toggleDeployOnSave`。ほかに `history.*`(編集履歴の表示・差分・巻き戻し)、`testPlay`/`debug`/`showLiveValues`(テストプレイとデバッグ)、`db.*`(データベースの名前と使用箇所)、`tree.*`/`mapLinks.*`/`showMapGraph`(ツリーとマップのつながり)、`pick*`(素材選び)、`snippet.*`。反映・取り出しとも既定は merge(3-way 自動)。言語を選ぶ `seedLocale`/`locale` は**撤廃**(初回取り出し=空テキストへの全取り込みが seed を兼ね、言語はテキストの置き場所で分ける)。
-- 設定(`text2frame.*`): `exportScope`(既定 `nonempty`) / `strategy`(既定 `merge`) / `reviewBeforeApply`(既定 true) / `englishTag` / `omitDefaultTags`(**どちらも既定を宣言していない** ── 未設定はそのゲームの `Frame2Text` の設定に従う) / `defaultBackground` / `defaultWindowPosition` / `commentOutChar`(空は未設定。`fillParamsFor` が反映・取り出し・プレビューへ渡す) / `history.keep`(既定 100) / `textBaseDir`(`text`) / `dataDir`(`data`) / `messageCheck` / `messageLineLength` / `showDatabaseNames` / `usageContextLines` / `testPlayPage` / `openRunningText` / `testPlayDisablePlugins` / `tryEvent.clearPlayerTransparency` / `modulePath`。`locale` / `sourceLocale` / `targetLocale` は**無い**。
+- 設定(`text2frame.*`): `exportScope`(既定 `nonempty`) / `strategy`(既定 `merge`) / `reviewBeforeApply`(既定 true) / `englishTag` / `omitDefaultTags`(**どちらも既定を宣言していない** ── 未設定はそのゲームの `Frame2Text` の設定に従う。読むのは `optionalFlag`。`get()` だと VS Code の型既定で `false` になる) / `defaultBackground` / `defaultWindowPosition` / `commentOutChar`(空は未設定。`fillParamsFor` が反映・取り出し・プレビューへ渡す) / `history.keep`(既定 100) / `textBaseDir`(`text`) / `dataDir`(`data`) / `messageCheck` / `messageLineLength` / `showDatabaseNames` / `usageContextLines` / `testPlayPage` / `openRunningText` / `testPlayDisablePlugins` / `tryEvent.clearPlayerTransparency` / `modulePath`。`locale` / `sourceLocale` / `targetLocale` は**無い**。
 - コンパイラは動的 `require`(拡張は TS、コアは JS。この境界のため `compiler.ts` の祖先ヘルパはコア `deriveBaseId` 等と同規約の別実装=意図的重複)。
 - フロントマター付き `.txt` は開くと自動で `text2frame` 言語に切替(ハイライト/補完/診断が有効化)。
 
