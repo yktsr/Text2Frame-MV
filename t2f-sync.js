@@ -65,6 +65,8 @@ function pushFile (textPath, opts) {
     textPath: path.resolve(textPath),
     strategy: o.strategy || 'merge',
     baseRoot: root,
+    background: o.background,
+    windowPosition: o.windowPosition,
     isDebug: !!o.verbose
   }
   if (kind === 'common') applyOpts.commonEventPath = path.join(dataDir, 'CommonEvents.json')
@@ -83,7 +85,9 @@ function pullTarget (target, opts) {
   const o = opts || {}
   const root = o.root || process.cwd()
   const dataDir = path.resolve(root, o.dataDir || 'data')
-  const englishTag = o.englishTag !== false
+  /* 畳み方は Frame2Text 側の1か所(toFlag)に任せる。ここで真偽値にすると、文字列の
+   * 'false' を渡されたとき truthy のまま通ってしまう(CLI は 303 で畳んでから渡す)。 */
+  const englishTag = o.englishTag
   const strategy = o.strategy || 'merge'
   /* 書き先は「同じ行き先のテキストが既にあればその場所」。利用者が付けた名前のまま書き続ける。
    * 索引は呼び出し側(pullDataFile / syncOnce)が1回だけ作って渡す。 */
@@ -113,6 +117,10 @@ function pullTarget (target, opts) {
   const id = T2F.baseIdForTarget(textPath, root, target)
   const entryStrategy = String(strategy).toLowerCase() === 'overwrite' ? 'overwrite' : 'merge'
   const built = F2T.buildPullText({
+    gameRoot: path.dirname(dataDir),
+    background: o.background,
+    windowPosition: o.windowPosition,
+    omitDefaults: o.omitDefaults,
     list,
     englishTag,
     strategy: entryStrategy,
@@ -268,6 +276,11 @@ if (require.main === module) {
           (既定は実行時のカレントディレクトリ)
           例: $ npx t2f-sync start --root /path/to/project
 
+          --background と --window-position で会話の背景と位置の既定値を指定できます。
+          取り出しと反映の両方に使います。省略するとゲームの設定に従います。
+          --omit-default-tags true/false で、取り出し時に既定と同じタグを省くか指定できます。
+          例: $ npx t2f-sync start --background Transparent --window-position Top --omit-default-tags true
+
           -s / --strategy でそろえ方を選べます。(既定は merge)
             merge     … 「統合」。両方の編集を残して合わせます。同じ所を両方で変えていたときは、
                         写す元の側に両方の版と衝突の目印を入れます。
@@ -284,7 +297,12 @@ if (require.main === module) {
       .option('-d, --data-dir <dir>', 'game data directory', 'data')
       .option('--root <dir>', 'project root for data/, text/ and .t2f-base (default: current directory)')
       .option('-s, --strategy <merge|overwrite>', 'sync strategy', /^(merge|overwrite)$/i, 'merge')
-      .option('-w, --english_tag <true/false>', 'english tag on pull', 'true')
+      /* 既定を置かない。置くと「指定なし」が言えなくなり、そのゲームの
+       * Frame2Text の設定に従う道が消える。 */
+      .option('-w, --english_tag <true/false>', 'english tag on pull (default: ask the game)')
+      .option('--background <name>', 'default message background on pull and push (default: ask the game)')
+      .option('--window-position <name>', 'default message position on pull and push (default: ask the game)')
+      .option('--omit-default-tags <true/false>', 'omit default tags on pull (default: ask the game)')
       .option('--scope <all|nonempty|conversation|custom>', 'which events to pull (default: custom = only texts with front matter)', /^(all|nonempty|conversation|custom)$/i, 'custom')
       .option('-v, --verbose', 'debug mode', false)
   }
@@ -300,11 +318,16 @@ if (require.main === module) {
       textDir: options.textDir,
       strategy: String(options.strategy).toLowerCase(),
       scope: String(options.scope || 'custom').toLowerCase(),
-      englishTag: String(options.english_tag) !== 'false',
+      englishTag: options.english_tag === undefined ? undefined : String(options.english_tag) !== 'false',
+      background: options.background,
+      windowPosition: options.windowPosition,
+      omitDefaults: options.omitDefaultTags,
       direction: String(options.direction).toLowerCase(),
       verbose: options.verbose,
       guard
     }
+    // 対象が無くても明示された値を検証し、同期の途中で失敗しないようにする。
+    T2F.compile('', { gameRoot: root, background: opts.background, windowPosition: opts.windowPosition })
 
     /* 根の外にあるテキストやデータは、祖先だけが根の側に取り残される。さらに根の外の
      * テキストは祖先の鍵が「フォルダ名/ファイル名」に丸められ、別プロジェクトと取り合う。

@@ -86,6 +86,26 @@ describe('t2f-sync controller', function () {
     expect(mapList().some(function (c) { return c.code === 121 })).to.equal(true) // merge kept the switch
   })
 
+  it('keeps the explicit message defaults when pulling after a push', function () {
+    const settings = Object.assign({}, opts, { background: 'Transparent', windowPosition: 'middle' })
+    sync.pullDataFile(path.join(tmp, 'data', 'Map001.json'), settings)
+    expect(sync.pushFile(evText(), settings).ok).to.equal(true)
+
+    const mapPath = path.join(tmp, 'data', 'Map001.json')
+    const map = JSON.parse(fs.readFileSync(mapPath, 'utf8'))
+    const list = map.events[1].pages[0].list
+    list.splice(list.length - 1, 0,
+      { code: 101, indent: 0, parameters: ['', 0, 2, 1, ''] },
+      { code: 401, indent: 0, parameters: ['New message'] })
+    fs.writeFileSync(mapPath, JSON.stringify(map))
+
+    expect(sync.pullDataFile(mapPath, settings)[0].ok).to.equal(true)
+    const text = fs.readFileSync(evText(), 'utf8')
+    expect(text).to.contain('New message')
+    expect(text).to.not.match(/<(?:Background|背景):\s*(?:Transparent|透明)>/i)
+    expect(text).to.not.match(/<(?:WindowPosition|位置):\s*(?:Middle|中)>/i)
+  })
+
   it('pull with merge keeps the translation and brings in the new game line', function () {
     sync.pullDataFile(path.join(tmp, 'data', 'Map001.json'), opts)
     fs.writeFileSync(evText(), fs.readFileSync(evText(), 'utf8').replace('Hello', 'こんにちは'))
@@ -448,6 +468,39 @@ describe('t2f-sync controller', function () {
     let mapBefore
     beforeEach(function () {
       mapBefore = fs.readFileSync(path.join(tmp, 'data', 'Map001.json'), 'utf8')
+    })
+
+    it('uses explicit defaults in both directions and controls tag omission', function () {
+      fs.mkdirSync(path.join(tmp, 'js', 'plugins'), { recursive: true })
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins', 'Text2Frame.js'), '')
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins', 'Frame2Text.js'), '')
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins.js'), '$plugins = ' + JSON.stringify([
+        { name: 'Text2Frame', status: true, parameters: { 'Default Background': '透明', 'Default Window Position': '上', 'Comment Out Char': '%' } },
+        { name: 'Frame2Text', status: true, parameters: { OmitDefaultTags: 'false' } }
+      ]) + ';')
+      const flags = ['--background', 'Window', '--window-position', 'Bottom', '--omit-default-tags', 'true']
+      let r = runCli(['once', '--direction', 'pull', '--scope', 'nonempty', '--strategy', 'overwrite'].concat(flags))
+      expect(r.status, r.stderr).to.equal(0)
+      expect(fs.readFileSync(evText(), 'utf8')).to.not.match(/Background|WindowPosition|背景|位置/)
+      r = runCli(['once', '--direction', 'push', '--strategy', 'overwrite'].concat(flags))
+      expect(r.status, r.stderr).to.equal(0)
+      expect(mapList()[0].parameters.slice(2, 4)).to.eql([0, 2])
+      r = runCli(['once', '--direction', 'pull', '--scope', 'nonempty', '--strategy', 'overwrite', '--omit-default-tags', 'false'])
+      expect(r.status, r.stderr).to.equal(0)
+      expect(fs.readFileSync(evText(), 'utf8')).to.match(/Background|背景/)
+      r = runCli(['once', '--direction', 'pull', '--scope', 'nonempty', '--strategy', 'overwrite'])
+      expect(r.status, r.stderr).to.equal(0)
+      expect(fs.readFileSync(evText(), 'utf8')).to.match(/Background|背景/)
+      r = runCli(['once', '--direction', 'push', '--strategy', 'overwrite'])
+      expect(r.status, r.stderr).to.equal(0)
+      expect(mapList()[0].parameters.slice(2, 4)).to.eql([0, 2])
+    })
+
+    it('rejects invalid explicit message defaults before syncing', function () {
+      const r = runCli(['once', '--background', 'invalid'])
+      expect(r.status).to.not.equal(0)
+      expect(r.stderr).to.contain('background')
+      touchedNothing()
     })
 
     it('shows the usage and writes nothing when run without arguments', function () {
