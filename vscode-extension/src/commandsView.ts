@@ -88,7 +88,7 @@ function groups(): CommandGroup[] {
                 {
                     command: 'text2frame.toggleReadBackNotice', icon: 'bell',
                     label: tr('読み戻したときに知らせる', 'Tell me when changes are read back'),
-                    tooltip: tr('自動で同期しているとき、ツクールでの変更をテキストに読み戻したら知らせるかを切り替えます。オフでも画面左下と出力「Text2Frame Sync」には出ます。', 'Switches whether a notice appears when automatic sync brings changes made in RPG Maker into a text. When off, it still shows at the bottom left and in the "Text2Frame Sync" output.'),
+                    tooltip: tr('自動で同期しているとき、ツクールでの変更をテキストに読み戻したら知らせるかを切り替えます。', 'Switches whether a notice appears when automatic sync brings changes made in RPG Maker into a text.'),
                     describe: () => (readBackNotice() ? tr('オン', 'On') : tr('オフ', 'Off'))
                 },
                 {

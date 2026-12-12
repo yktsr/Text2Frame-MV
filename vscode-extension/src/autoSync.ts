@@ -324,7 +324,7 @@ export function registerAutoSync(
             noticeEmitter.fire(next);
             vscode.window.showInformationMessage(next
                 ? tr('Text2Frame: ツクールでの変更を読み戻したときに知らせます。', 'Text2Frame: You will be told when changes made in RPG Maker are read back.')
-                : tr('Text2Frame: ツクールでの変更を読み戻しても知らせません(画面左下と出力 "Text2Frame Sync" には出ます)。', 'Text2Frame: Reading back changes made in RPG Maker will no longer show a notice (it still shows at the bottom left and in the "Text2Frame Sync" output).'));
+                : tr('Text2Frame: ツクールでの変更を読み戻しても知らせません。', 'Text2Frame: Reading back changes made in RPG Maker will no longer show a notice.'));
         }),
         vscode.workspace.onDidSaveTextDocument(onSave),
         vscode.workspace.onDidChangeWorkspaceFolders(() => { if (autoSync()) watchAll(); }),
