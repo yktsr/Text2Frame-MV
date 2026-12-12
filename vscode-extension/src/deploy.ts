@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { ancestorCopyMessage, baseSnapshotPath, dataChangedExternally, fillParamsFor, frontMatterBody, gameRootFor, hasBaseSnapshot, strategySetting, historyKeep, isAncestorCopy, isDeployable, loadModule, parseFrontMatter, recordDataState, resolveTarget, saveBaseSnapshot, snapshotKeyForTarget, workspaceRootFor } from './compiler';
+import { ancestorCopyMessage, baseSnapshotPath, dataChangedExternally, fillParamsFor, frontMatterBody, gameRootFor, hasBaseSnapshot, strategySetting, historyKeep, isAncestorCopy, isDeployable, loadModule, parseFrontMatter, pullFlags, recordDataState, resolveTarget, saveBaseSnapshot, snapshotKeyForTarget, workspaceRootFor } from './compiler';
 import { relLabel } from './db/files';
 import { noteWrite, withHistory } from './db/history';
 import { placeFromMeta, placeKey } from './placeLabel';
@@ -266,7 +266,8 @@ async function deployDocumentNow(
         // タグを省いた所に何を補うかは、このゲームの設定が決める(祖先とは別の話)。
         gameRoot: gameRootFor(workspaceRoot),
         // 設定で言い直されていれば、そちらが勝つ(プラグインを入れていないゲーム用)。
-        ...fillParamsFor(workspaceRoot)
+        // 統合の書き戻しは、取り出しと同じ書き方にする(pullFlags)。
+        ...fillParamsFor(workspaceRoot), ...pullFlags()
     };
     if (mergeLike && hasBaseSnapshot(workspaceRoot, snapKey)) {
         applyOpts.basePath = baseSnapshotPath(workspaceRoot, snapKey);
@@ -379,7 +380,8 @@ function prepareFile(context: vscode.ExtensionContext, workspaceRoot: string, fi
         strategy,
         baseRoot: workspaceRoot, // 祖先の置き場所(上の deployDocument と同じ)
         gameRoot: gameRootFor(workspaceRoot),
-        ...fillParamsFor(workspaceRoot)
+        ...fillParamsFor(workspaceRoot),
+        ...pullFlags()
     };
     if (mergeLike && hasBaseSnapshot(workspaceRoot, snapKey)) {
         applyOpts.basePath = baseSnapshotPath(workspaceRoot, snapKey);

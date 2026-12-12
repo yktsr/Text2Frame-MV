@@ -67,6 +67,10 @@ function pushFile (textPath, opts) {
     baseRoot: root,
     background: o.background,
     windowPosition: o.windowPosition,
+    /* 統合の書き戻しは取り出しと同じ書き方にする。違うと、ツクールで保存するたびに
+     * 取り出しが書き方を直し、次の反映が戻す、を繰り返す。 */
+    englishTag: o.englishTag,
+    omitDefaults: o.omitDefaults,
     isDebug: !!o.verbose
   }
   if (kind === 'common') applyOpts.commonEventPath = path.join(dataDir, 'CommonEvents.json')

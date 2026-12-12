@@ -457,6 +457,31 @@ describe('t2f-sync controller', function () {
   })
 
   /* 引数なしで打つと、以前はいきなり同期が走った。text2frame / frame2text と同じく使い方だけ出す。 */
+  /* 反映の書き戻しと取り出しが同じ書き方でないと、ツクールで保存するたびに
+   * 取り出しが書き方を直し、次の反映が戻す、を繰り返す(日本語タグのゲームで起きていた)。 */
+  it('leaves the text alone when the game is saved again in a game that uses Japanese tags', function () {
+    fs.mkdirSync(path.join(tmp, 'js', 'plugins'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'js', 'plugins', 'Frame2Text.js'), '')
+    fs.writeFileSync(path.join(tmp, 'js', 'plugins.js'), '$plugins = ' + JSON.stringify([
+      { name: 'Frame2Text', status: true, parameters: { EnglishTag: 'false' } }
+    ]) + ';')
+    const mapPath = path.join(tmp, 'data', 'Map001.json')
+    sync.pullDataFile(mapPath, opts)
+    fs.writeFileSync(evText(), fs.readFileSync(evText(), 'utf8').replace('Hello', 'こんにちは'))
+    const pushed = sync.pushFile(evText(), opts)
+    expect(pushed.ok, pushed.error).to.equal(true)
+    const afterPush = fs.readFileSync(evText(), 'utf8')
+    expect(afterPush).to.contain('<スイッチ:')
+
+    // ツクールの保存: 中身はそのままで、ファイルだけ書き直される
+    fs.writeFileSync(mapPath, JSON.stringify(JSON.parse(fs.readFileSync(mapPath, 'utf8')), null, 1))
+    const res = sync.pullDataFile(mapPath, opts)
+
+    expect(res[0].ok, res[0].error).to.equal(true)
+    expect(res[0].unchanged).to.equal(true)
+    expect(fs.readFileSync(evText(), 'utf8')).to.equal(afterPush)
+  })
+
   describe('command line entry', function () {
     const runCli = function (args) {
       return cp.spawnSync('node', [SYNC_CLI].concat(args), { cwd: tmp, encoding: 'utf8' })

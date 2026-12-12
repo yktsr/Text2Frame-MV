@@ -5313,19 +5313,21 @@
     }
 
     // コマンド列を、いま反映したテキストの front matter を引き継いだテキストにする。
-    // タグの言語・既定タグの省略は Frame2Text 側の設定に従う(取り出しと同じ見た目にするため)。
-    // 省略の指定は渡さない: decompile が Laurus.Frame2Text.OmitDefaultTags へ落とす。
+    // タグの言語・既定タグの省略は**取り出しと同じ値**で決める。食い違うと、反映が書いた
+    // テキストを次の取り出しが別の書き方に直し、保存のたびに往復する。
+    // 値は applyTextFile が控えたもの(明示 > そのゲームの plugins.js > 出荷時の既定)。
+    // 控えが無い入口(ゲームの中の取り込み・CLI の map/common)は何も渡さないので、
+    // Frame2Text 側の設定に落ちる ── ゲームの中ならツクールのプラグインパラメータ。
     // scenario_text を渡すので、コメント行(%)は buildPullText が元の位置へ戻す。
     // 戻り値: { text, approximate }。approximate は位置があやしいコメントの件数。
     const renderMergedText = function (F2T, commands, scenario_text) {
       const list = commands.slice()
       if (!list.length || list[list.length - 1].code !== 0) list.push(getCommandBottomEvent())
-      const built = F2T.buildPullText({
+      const built = F2T.buildPullText(Object.assign({
         list,
         strategy: 'overwrite',
-        existingText: scenario_text,
-        englishTag: String(Laurus.Frame2Text && Laurus.Frame2Text.EnglishTag) !== 'false'
-      })
+        existingText: scenario_text
+      }, Laurus.Text2Frame._writeBackOptions || {}))
       return { text: built.text, approximate: built.approximate || 0 }
     }
 
@@ -11362,10 +11364,21 @@
       const prevQuiet = Laurus.Text2Frame._quiet
       const prevConflicts = Laurus.Text2Frame._conflicts
       const prevWriteBack = Laurus.Text2Frame._writeBack
+      const prevWriteBackOptions = Laurus.Text2Frame._writeBackOptions
       Laurus.Text2Frame._warnings = []
       Laurus.Text2Frame._quiet = true
       Laurus.Text2Frame._conflicts = 0
       Laurus.Text2Frame._writeBack = null
+      /* 統合の書き戻し(renderMergedText)へ渡す値。取り出しと同じ書き方にするため、
+       * ゲームのフォルダと、取り出しの2つ(英語タグ・既定タグの省略)を控える。
+       * 未指定は undefined のまま ── 畳むと、そのゲームの Frame2Text の設定に従う道が消える。
+       * 明示された3つも運ぶ。書き戻しはゲームのフォルダで窓を開き直すので、運ばないと
+       * その窓が外側の明示を踏む。 */
+      Laurus.Text2Frame._writeBackOptions = carryExplicitParameters(opts, {
+        gameRoot: opts.gameRoot || opts.baseRoot,
+        englishTag: opts.englishTag,
+        omitDefaults: opts.omitDefaults
+      })
       try {
         const parsed = parseFrontMatter(readText(textPath))
         const meta = parsed.meta || {}
@@ -11453,6 +11466,7 @@
         Laurus.Text2Frame._quiet = prevQuiet
         Laurus.Text2Frame._conflicts = prevConflicts
         Laurus.Text2Frame._writeBack = prevWriteBack
+        Laurus.Text2Frame._writeBackOptions = prevWriteBackOptions
         restoreProject()
       }
     }

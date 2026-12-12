@@ -239,6 +239,20 @@ export function optionalFlag(key: string): boolean | undefined {
     return userSetValue(vscode.workspace.getConfiguration('text2frame').inspect<boolean>(key));
 }
 
+/**
+ * 取り出しの書き方(タグの言語・既定タグの省略)。反映にも同じ値を渡す ── 統合の反映は
+ * テキストへ書き戻すので、取り出しと違う書き方だと、取り出すたびに書き方が直り、
+ * 反映するたびに戻る。未設定の鍵は入れない(そのゲームの Frame2Text の設定に従わせる)。
+ */
+export function pullFlags(): { englishTag?: boolean; omitDefaults?: boolean } {
+    const out: { englishTag?: boolean; omitDefaults?: boolean } = {};
+    const englishTag = optionalFlag('englishTag');
+    const omitDefaults = optionalFlag('omitDefaultTags');
+    if (englishTag !== undefined) out.englishTag = englishTag;
+    if (omitDefaults !== undefined) out.omitDefaults = omitDefaults;
+    return out;
+}
+
 /** そのフォルダでのフォルダ名の設定。空文字は未設定と同じに扱う。 */
 export function settingFor(workspaceRoot: string, key: string, fallback: string): string {
     const config = vscode.workspace.getConfiguration('text2frame', vscode.Uri.file(workspaceRoot));

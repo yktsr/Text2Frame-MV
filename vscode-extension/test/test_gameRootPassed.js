@@ -81,6 +81,17 @@ describe('telling the compiler which game it is', function () {
         expect(bad, 'fillParamsFor を渡していません:\n  ' + bad.join('\n  ')).to.eql([]);
     });
 
+    /* 反映にも取り出しの書き方(タグの言語・既定タグの省略)を渡していること。
+     *
+     * 統合の反映はテキストへ書き戻すので、取り出しと違う書き方で書くと、取り出すたびに
+     * 書き方が直り、反映するたびに戻る(日本語タグのゲームで起きていた)。渡し忘れても
+     * 例外は出ないので、同じやり方で数える。 */
+    it('passes the pull settings with the options it hands to apply', function () {
+        const bad = missing([APPLY], /pullFlags\(\)/);
+
+        expect(bad, 'pullFlags を渡していません:\n  ' + bad.join('\n  ')).to.eql([]);
+    });
+
     /* 見つけ方が壊れていたら、何も見ずに緑になる。数えて確かめる。 */
     it('actually finds the calls it is looking for', function () {
         let found = 0
