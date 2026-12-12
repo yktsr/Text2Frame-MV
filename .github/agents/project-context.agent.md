@@ -268,7 +268,7 @@ node t2f-mcp.js [--root dir] [-t text] [-d data] [-s merge|overwrite] [--scope .
 ## VSCode 拡張(`vscode-extension/`)
 
 - 元は別リポジトリ `Text2Frame-vscode`。**モノレポのサブディレクトリ**として取り込み済み。
-- 構成: `src/extension.ts`(activate), `src/deploy.ts`(デプロイ/プレビュー/データ変更ガード), `src/exportText.ts`(書き出し。`planPull`/`commitPull`), `src/batch.ts`(一括), `src/tree.ts`(TreeView), `src/compiler.ts`(共有: モジュール解決・フロントマター・ターゲット解決・mtimeガード), `src/review.ts`+`src/reviewApply.ts`(反映前に差分を見せて確かめる), `src/dryRun.ts`(一時コピーに当てる下書き), `src/historyView.ts`(編集履歴)。
+- 構成: `src/extension.ts`(activate), `src/deploy.ts`(デプロイ/プレビュー/データ変更ガード), `src/exportText.ts`(書き出し。`planPull`/`commitPull`), `src/batch.ts`(一括), `src/tree.ts`(TreeView), `src/compiler.ts`(共有: モジュール解決・フロントマター・ターゲット解決・mtimeガード), `src/review.ts`+`src/reviewApply.ts`(反映前に差分を見せて確かめる), `src/dryRun.ts`(一時コピーに当てる下書き), `src/historyView.ts`(編集履歴), `src/gameDataWatch.ts`(data フォルダの見張り。フォルダごとに1本だけ張り、一覧・データベースはこれを聞く。data を見張る所を足すときもここを聞く ── 番人は `test/test_gameDataWatch.js`)。
 - **`src/db/*` は vscode に依存しない純粋な層**(ゲームDBの読み・マップツリー・タグ参照・コマンド表示・編集履歴 `history.ts`・巻き戻しの見積り `restorePlan.ts`・ja/en の `lang.ts` など)。テストは `out/db/*.js` を素の node で読んで回す。vscode の API を使う層とここを混ぜない。
 - 反映・取り出しの流れは **読む → 下書き(`planPull` / `dryRun.tryApply`) → 確かめる(`review`) → 当てる(`commitPull` / `applyTextFile`)** で、全体が `withHistory` に包まれて `.t2f-history` に前像が残る。
 - **コンパイラの読込**: 生 `Text2Frame.js`/`Frame2Text.js` を `require`(ブラウザ向け `*.cjs.js` は Node builtin を解決できないため使わない)。解決順: 設定 `text2frame.modulePath` → 同梱 `lib/` → モノレポ兄弟 `../` → ワークスペース。フロントマターから解決した**絶対パス**を `applyTextFile` に渡す(拡張ホストでは `process.mainModule` が無いため、本体側も cwd フォールバック済み)。

@@ -11,6 +11,7 @@ import { decodePng, Rgba } from './db/png';
 import { MapEvent } from './db/describe';
 import { eventSelfSwitchLetters } from './db/selfSwitchRefs';
 import { summarizePages } from './db/eventPages';
+import { onDidChangeGameData, watchGameData } from './gameDataWatch';
 
 /**
  * データベースと顔画像の置き場。名前の表示・ホバー・警告・補完・一覧・プレビューが共有する。
@@ -38,6 +39,14 @@ export class DatabaseService implements vscode.Disposable {
     private readonly emitter = new vscode.EventEmitter<string>();
     /** 読み直したプロジェクトの data フォルダ。 */
     readonly onDidChange = this.emitter.event;
+    /* データベースのファイルが変わったら読み直す。見張りそのものは gameDataWatch が1本だけ張る。 */
+    private readonly dataSub = onDidChangeGameData((change) => {
+        if (!this.watchers.has(change.dataDir)) return;
+        if (!DATABASE_FILES.includes(change.file)) return;
+        this.dbs.delete(change.dataDir);
+        this.clearFaces(path.join(path.dirname(change.dataDir), 'img'));
+        this.emitter.fire(change.dataDir);
+    });
 
     /**
      * 文書が属するプロジェクトのデータベース。ツクールのプロジェクトでなければ undefined。
@@ -226,14 +235,7 @@ export class DatabaseService implements vscode.Disposable {
 
     private watch(dataDir: string): void {
         const disposables: vscode.Disposable[] = [];
-        const reloadDb = (uri: vscode.Uri): void => {
-            if (!DATABASE_FILES.includes(path.basename(uri.fsPath))) return;
-            this.dbs.delete(dataDir);
-            this.clearFaces(path.join(path.dirname(dataDir), 'img'));
-            this.emitter.fire(dataDir);
-        };
-        const dataWatcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dataDir), '*.json'));
-        disposables.push(dataWatcher, dataWatcher.onDidChange(reloadDb), dataWatcher.onDidCreate(reloadDb), dataWatcher.onDidDelete(reloadDb));
+        watchGameData(dataDir);
 
         const facesDir = path.join(path.dirname(dataDir), 'img', 'faces');
         const faceWatcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(facesDir), '*'));
@@ -256,6 +258,7 @@ export class DatabaseService implements vscode.Disposable {
     dispose(): void {
         for (const list of this.watchers.values()) list.forEach((d) => d.dispose());
         this.watchers.clear();
+        this.dataSub.dispose();
         this.emitter.dispose();
     }
 }

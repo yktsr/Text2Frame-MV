@@ -20,6 +20,7 @@ import { eventId as eventLabelId, MapEvent } from './db/describe';
 import { PageSummary } from './db/eventPages';
 import { padId } from './db/database';
 import { tr } from './db/lang';
+import { isEventDataFile, onDidChangeGameData, watchGameData } from './gameDataWatch';
 
 /**
  * Activity Bar tree: Maps -> Events -> Pages, plus Common Events. Maps are
@@ -187,6 +188,8 @@ export class T2FTreeProvider implements vscode.TreeDataProvider<T2FNode> {
     async getChildren(element?: T2FNode): Promise<T2FNode[]> {
         const ctx = this.context2();
         if (!ctx) return [];
+        // 見せているゲームの data フォルダを見張る(張ってあれば何もしない)。
+        watchGameData(ctx.dataDir);
         this.texts = await this.running.textIndex(ctx);
 
         if (!element) {
@@ -658,10 +661,9 @@ export function registerTreeView(context: vscode.ExtensionContext, service: Data
         running.onDidChange(marksChanged)
     );
 
-    // Refresh the tree when data files change.
-    const watcher = vscode.workspace.createFileSystemWatcher('**/data/{Map*.json,CommonEvents.json}');
-    watcher.onDidChange(() => provider.refreshSoon());
-    watcher.onDidCreate(() => provider.refreshSoon());
-    watcher.onDidDelete(() => provider.refreshSoon());
-    context.subscriptions.push(watcher, provider);
+    // マップやコモンイベントが変わったら一覧を描き直す。見張りは gameDataWatch の1本を聞く。
+    context.subscriptions.push(
+        onDidChangeGameData((change) => { if (isEventDataFile(change.file)) provider.refreshSoon(); }),
+        provider
+    );
 }

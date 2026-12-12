@@ -20,6 +20,7 @@ import { registerTreeView } from './tree';
 import { registerCommandsView } from './commandsView';
 import { commentCharFor, parseFrontMatter, workspaceRootFor } from './compiler';
 import { DatabaseService } from './dbService';
+import { disposeGameDataWatchers } from './gameDataWatch';
 import { registerDatabaseFeatures } from './dbFeatures';
 import { registerDatabaseView } from './dbView';
 import { registerPreview } from './preview';
@@ -65,7 +66,7 @@ export function activate(context: vscode.ExtensionContext) {
     // データベースの名前を見せる(名前の薄い表示・ホバー・警告・名前から入力)。
     const database = new DatabaseService();
     const live = new LiveService();
-    context.subscriptions.push(database, live);
+    context.subscriptions.push(database, live, { dispose: disposeGameDataWatchers });
     registerDatabaseFeatures(context, database, live);
     // サイドバーのデータベース一覧。
     registerDatabaseView(context, database, live);
