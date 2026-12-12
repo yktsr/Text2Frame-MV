@@ -117,6 +117,10 @@
         "title": "%command.text2frame.toggleAutoSync.title%"
       },
       {
+        "command": "text2frame.toggleReadBackNotice",
+        "title": "%command.text2frame.toggleReadBackNotice.title%"
+      },
+      {
         "command": "text2frame.exportCurrentFile",
         "title": "%command.text2frame.exportCurrentFile.title%",
         "icon": "$(cloud-download)"

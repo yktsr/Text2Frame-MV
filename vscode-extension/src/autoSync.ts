@@ -27,6 +27,17 @@ export function autoSync(): boolean {
     return !!store && store.get<boolean>(STATE_KEY, false) === true;
 }
 
+/* 読み戻したときに知らせるか。既定はオン ── 左下が少し変わるだけでは、テキストが
+ * 書き換わったことに気づかない。ツクールで何度も保存する人は「操作」パネルで止められる。 */
+const NOTICE_KEY = 'text2frame.readBackNotice';
+const noticeEmitter = new vscode.EventEmitter<boolean>();
+export const onDidChangeReadBackNotice = noticeEmitter.event;
+
+/** 読み戻したときに知らせるか。 */
+export function readBackNotice(): boolean {
+    return !store || store.get<boolean>(NOTICE_KEY, true) !== false;
+}
+
 let statusBar: vscode.StatusBarItem | undefined;
 let revertTimer: NodeJS.Timeout | undefined;
 
@@ -142,6 +153,8 @@ async function readBack(context: vscode.ExtensionContext, root: string, files: s
     const skipped = new Map<AutoPullSkip, string[]>();
     const label = tr('ツクールの保存を読み戻す', 'Read back a save in RPG Maker');
     let pulled = 0;
+    // 中身が実際に変わったテキスト。知らせはこれだけを言う(同じ中身なら書いてもいない)。
+    const changed: string[] = [];
     await withHistory(root, 'autoPull', label, { keep: historyKeep(), mergeKey: 'autopull:' + root }, () =>
         eachSlowly(targets, (t) => {
             const textPath = index.paths[t.key];
@@ -176,6 +189,7 @@ async function readBack(context: vscode.ExtensionContext, root: string, files: s
             const result = commitPull(context, root, { target, ok: true, text: decision.text, baseText: decision.baseText, writeBack: null, inputs: [] });
             if (result.ok) {
                 pulled++;
+                if (decision.text !== text) changed.push(textPath);
                 log(tr('読み戻した: ', 'Read back: ') + relLabel(root, textPath));
             } else {
                 log(relLabel(root, textPath) + ': ' + (result.error || ''));
@@ -184,9 +198,28 @@ async function readBack(context: vscode.ExtensionContext, root: string, files: s
         })
     );
     if (pulled) showReadBack(pulled);
+    if (changed.length && readBackNotice()) announceReadBack(root, changed);
     skipped.forEach((list, reason) => {
         list.forEach((file) => log(tr('見送り(', 'Skipped (') + reason + '): ' + relLabel(root, file)));
         notice(root, reason, list);
+    });
+}
+
+/** 読み戻したテキストを知らせる。「開く」で、1件ならそれを、何件かなら選んで開く。 */
+function announceReadBack(root: string, files: string[]): void {
+    const open = tr('開く', 'Open');
+    const first = relLabel(root, files[0]);
+    const message = files.length === 1
+        ? tr(`Text2Frame: ツクールでの変更をテキストに読み戻しました: ${first}`, `Text2Frame: Read back changes made in RPG Maker into ${first}`)
+        : tr(`Text2Frame: ツクールでの変更をテキスト ${files.length} 件に読み戻しました(${first} ほか)`, `Text2Frame: Read back changes made in RPG Maker into ${files.length} texts (${first} and more)`);
+    vscode.window.showInformationMessage(message, open).then(async (answer) => {
+        if (answer !== open) return;
+        const file = files.length === 1
+            ? files[0]
+            : (await vscode.window.showQuickPick(files.map((f) => ({ label: relLabel(root, f), file: f })), {
+                placeHolder: tr('開くテキストを選んでください', 'Choose a text to open')
+            }))?.file;
+        if (file) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
     });
 }
 
@@ -273,6 +306,7 @@ export function registerAutoSync(
     context.subscriptions.push(
         statusBar,
         emitter,
+        noticeEmitter,
         { dispose: () => { if (flushTimer) clearTimeout(flushTimer); saveTimers.forEach((t) => clearTimeout(t)); } },
         vscode.commands.registerCommand('text2frame.toggleAutoSync', () => {
             const next = !autoSync();
@@ -283,6 +317,14 @@ export function registerAutoSync(
             vscode.window.showInformationMessage(next
                 ? tr('Text2Frame: テキストとツクールの自動同期をオンにしました。テキストを保存するとゲームへ、ツクールで保存するとテキストへ反映します。', 'Text2Frame: Turned automatic sync on. Saving a text applies it to the game; saving in RPG Maker brings the change into the text.')
                 : tr('Text2Frame: テキストとツクールの自動同期をオフにしました。', 'Text2Frame: Turned automatic sync off.'));
+        }),
+        vscode.commands.registerCommand('text2frame.toggleReadBackNotice', () => {
+            const next = !readBackNotice();
+            context.workspaceState.update(NOTICE_KEY, next);
+            noticeEmitter.fire(next);
+            vscode.window.showInformationMessage(next
+                ? tr('Text2Frame: ツクールでの変更を読み戻したときに知らせます。', 'Text2Frame: You will be told when changes made in RPG Maker are read back.')
+                : tr('Text2Frame: ツクールでの変更を読み戻しても知らせません(画面左下と出力 "Text2Frame Sync" には出ます)。', 'Text2Frame: Reading back changes made in RPG Maker will no longer show a notice (it still shows at the bottom left and in the "Text2Frame Sync" output).'));
         }),
         vscode.workspace.onDidSaveTextDocument(onSave),
         vscode.workspace.onDidChangeWorkspaceFolders(() => { if (autoSync()) watchAll(); }),

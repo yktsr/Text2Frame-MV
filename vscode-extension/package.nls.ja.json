@@ -1,6 +1,7 @@
 {
   "command.text2frame.deployCurrentFile.title": "Text2Frame: ゲームに反映(このファイル)",
   "command.text2frame.toggleAutoSync.title": "Text2Frame: テキストとツクールを自動で同期する",
+  "command.text2frame.toggleReadBackNotice.title": "Text2Frame: ツクールでの変更を読み戻したときに知らせる(オン/オフ)",
   "command.text2frame.exportCurrentFile.title": "Text2Frame: ゲームから取り出す(このファイル)",
   "command.text2frame.exportConversationOnly.title": "Text2Frame: 会話のみ書き出し",
   "command.text2frame.showPreview.title": "Text2Frame: プレビューを開く",
