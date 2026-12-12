@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { registerDeployFeature, showCompiledJson } from './deploy';
+import { registerAutoSync } from './autoSync';
 import { registerReview } from './review';
 import { registerNavigation } from './navigation';
 import { registerEventLinks } from './eventLinks';
@@ -58,7 +59,7 @@ export function activate(context: vscode.ExtensionContext) {
     setJapanese(vscode.env.language.toLowerCase().startsWith('ja'));
 
     // Watch & Deploy: compile the current text file back into the RPG Maker data JSON.
-    registerDeployFeature(context);
+    registerAutoSync(context, registerDeployFeature(context));
     // 反映・取り出しの前の差分の確認。
     registerReview(context);
     // Activity Bar "Commands" panel (grouped, clickable actions).

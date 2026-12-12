@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { deployOnSave, onDidChangeDeployOnSave } from './deploy';
+import { autoSync, onDidChangeAutoSync } from './autoSync';
 import { onDidChangePauseAtMarks, pauseAtMarks } from './debugSession';
 import { strategySetting } from './compiler';
 import { tr } from './db/lang';
@@ -80,10 +80,10 @@ function groups(): CommandGroup[] {
                     describe: () => tr('統合', 'Merge')
                 },
                 {
-                    command: 'text2frame.toggleDeployOnSave', icon: 'sync',
-                    label: tr('保存時に自動反映', 'Apply on save'),
-                    tooltip: tr('保存したら自動でゲームに反映するかを切り替えます。今どちらかは横に出ています(画面左下にも出ます)。', 'Switches whether saving applies to the game. Which it is now shows beside it, and at the bottom left of the window.'),
-                    describe: () => (deployOnSave() ? tr('オン', 'On') : tr('オフ', 'Off'))
+                    command: 'text2frame.toggleAutoSync', icon: 'sync',
+                    label: tr('テキストとツクールを自動で同期', 'Sync with RPG Maker automatically'),
+                    tooltip: tr('オンにすると、テキストを保存したらゲームへ反映し、ツクールで保存したらテキストへ読み戻します。今どちらかは横に出ています(画面左下にも出ます)。', 'When on, saving a text applies it to the game, and saving in RPG Maker brings the change into the text. Which it is now shows beside it, and at the bottom left of the window.'),
+                    describe: () => (autoSync() ? tr('オン', 'On') : tr('オフ', 'Off'))
                 },
                 {
                     command: 'text2frame.deployCurrentFileOverwrite', icon: 'arrow-up',
@@ -296,7 +296,7 @@ export function registerCommandsView(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.window.createTreeView('text2frameCommands', { treeDataProvider: provider }),
         onDidChangePauseAtMarks(() => provider.refresh()),
-        onDidChangeDeployOnSave(() => provider.refresh()),
+        onDidChangeAutoSync(() => provider.refresh()),
         /* ボタンの横に出している今の状態(反映のしかた)は、設定が変わったら描き直す。
          * 聞いていないと、設定を直してもボタンが古いことを言い続ける。 */
         vscode.workspace.onDidChangeConfiguration((e) => {

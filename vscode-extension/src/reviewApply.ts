@@ -23,8 +23,27 @@ export type Decision = 'accept' | 'cancel' | 'unchanged';
 const changedAgain = (): string => tr('Text2Frame: 確かめているあいだに、テキストかゲームの内容が変わりました。もう一度確かめてください。', 'Text2Frame: The text or the game changed while you were reviewing. Review again.');
 
 
+/* 差分を作っている・見せている最中か。ツクールの保存の読み戻しは、その間は待つ ──
+ * 確かめている材料を読み戻しが書き換えると、確かめ終えたところで「変わりました」になる。 */
+let working = 0;
+export function isWorking(): boolean {
+    return working > 0;
+}
+const whileWorking = async <T>(work: () => Promise<T>): Promise<T> => {
+    working++;
+    try {
+        return await work();
+    } finally {
+        working--;
+    }
+};
+
 /** 時間のかかる準備。進み具合を出し、途中でやめられる(やめたら undefined を返す作りにする)。 */
 export async function busy<T>(title: string, work: (slowly: SlowlyOptions) => Promise<T>): Promise<T> {
+    return whileWorking(() => busyNow(title, work));
+}
+
+async function busyNow<T>(title: string, work: (slowly: SlowlyOptions) => Promise<T>): Promise<T> {
     return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title, cancellable: true }, async (progress, token) => {
         let shown = 0;
         const slowly: SlowlyOptions = {
@@ -57,6 +76,17 @@ export async function reviewDeploy(
     candidates: DeployCandidate[],
     scope: string,
     options: { sort?: DeploySort; show?: boolean } = {}
+): Promise<Decision> {
+    return whileWorking(() => reviewDeployNow(context, root, mod, candidates, scope, options));
+}
+
+async function reviewDeployNow(
+    context: vscode.ExtensionContext,
+    root: string,
+    mod: ApplyModule,
+    candidates: DeployCandidate[],
+    scope: string,
+    options: { sort?: DeploySort; show?: boolean }
 ): Promise<Decision> {
     const inputs = candidates.flatMap((c) => c.inputs);
     for (;;) {
@@ -114,6 +144,14 @@ export async function reviewDeploy(
  * 確かめない設定なら、そのまま計画を返す。新しく作るファイルは差分に出さず、数だけ知らせる。
  */
 export async function reviewPull(
+    root: string,
+    makePlans: (slowly: SlowlyOptions) => PullPlan[] | Promise<PullPlan[] | undefined>,
+    scope: string
+): Promise<{ plans: PullPlan[]; unchanged: boolean } | undefined> {
+    return whileWorking(() => reviewPullNow(root, makePlans, scope));
+}
+
+async function reviewPullNow(
     root: string,
     makePlans: (slowly: SlowlyOptions) => PullPlan[] | Promise<PullPlan[] | undefined>,
     scope: string

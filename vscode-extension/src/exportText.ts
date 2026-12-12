@@ -507,7 +507,7 @@ function sameAsFile(file: string, contents: string): boolean {
     }
 }
 
-function snapshotKeyOf(workspaceRoot: string, target: ExportTarget): string {
+export function snapshotKeyOf(workspaceRoot: string, target: ExportTarget): string {
     const meta: { [key: string]: string } = { kind: target.kind };
     if (target.mapId) { meta.mapId = target.mapId; }
     if (target.eventId) { meta.eventId = target.eventId; }

@@ -113,8 +113,8 @@
         "icon": "$(rocket)"
       },
       {
-        "command": "text2frame.toggleDeployOnSave",
-        "title": "%command.text2frame.toggleDeployOnSave.title%"
+        "command": "text2frame.toggleAutoSync",
+        "title": "%command.text2frame.toggleAutoSync.title%"
       },
       {
         "command": "text2frame.exportCurrentFile",

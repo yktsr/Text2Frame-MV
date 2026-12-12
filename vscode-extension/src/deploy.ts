@@ -11,6 +11,7 @@ import { reviewDeploy, busy, Decision, DeployCandidate, DeploySort } from './rev
 import { eachSlowly } from './db/slowly';
 import { PageRef, tryApply } from './dryRun';
 import { tr } from './db/lang';
+import { showApplyResult } from './autoSync';
 
 export { isDeployable };
 
@@ -23,7 +24,7 @@ export { isDeployable };
  * text file (kind / mapId / eventId / pageId / commonEventId).
  */
 
-interface ApplyResult {
+export interface ApplyResult {
     ok: boolean;
     textPath: string;
     dataPath?: string;
@@ -530,75 +531,15 @@ export function showCompiledJson(context: vscode.ExtensionContext): void {
     }
 }
 
-/** Wire up commands, status bar, and deploy-on-save. Called from activate(). */
-/* 保存時の自動反映。画面左下にしか無いと見つけにくいので、「操作」パネルからも
- * 今どちらか引けるようにしてある(debugSession の pauseAtMarks と同じ形)。 */
-const SAVE_KEY = 'text2frame.deployOnSave';
-let saveStore: vscode.Memento | undefined;
-const saveEmitter = new vscode.EventEmitter<boolean>();
-export const onDidChangeDeployOnSave = saveEmitter.event;
-export function deployOnSave(): boolean {
-    return !!saveStore && saveStore.get<boolean>(SAVE_KEY, false) === true;
-}
-
-export function registerDeployFeature(context: vscode.ExtensionContext): void {
+/**
+ * 手で押す反映のコマンドを登録する。保存時の自動反映をいつ動かすかは autoSync.ts が決め、
+ * ここは「どう反映するか」だけを返す(差分を確かめている最中の保存では動かさない)。
+ */
+export function registerDeployFeature(context: vscode.ExtensionContext): (document: vscode.TextDocument) => Promise<ApplyResult | undefined> | undefined {
     const deployDiagnostics = vscode.languages.createDiagnosticCollection('text2frame-deploy');
 
-    const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-    statusBar.command = 'text2frame.toggleDeployOnSave';
-
-    saveStore = context.workspaceState;
-    const stateKey = SAVE_KEY;
-    const isOn = (): boolean => context.workspaceState.get<boolean>(stateKey, false);
-
-    let revertTimer: NodeJS.Timeout | undefined;
-    const renderBase = (): void => {
-        if (isOn()) {
-            statusBar.text = '$(eye) T2F: watching';
-            statusBar.tooltip = tr('保存時に自動反映: ON (クリックで切り替え)', 'Apply on save: ON (click to switch)');
-        } else {
-            statusBar.text = '$(circle-outline) T2F: off';
-            statusBar.tooltip = tr('保存時に自動反映: OFF (クリックで切り替え)', 'Apply on save: OFF (click to switch)');
-        }
-        statusBar.show();
-    };
-    const flashResult = (result: ApplyResult | undefined): void => {
-        if (!result) {
-            return;
-        }
-        if (revertTimer) {
-            clearTimeout(revertTimer);
-        }
-        const time = new Date().toLocaleTimeString();
-        if (result.ok) {
-            const w = result.warnings.length ? ` (${result.warnings.length} warn)` : '';
-            statusBar.text = `$(check) T2F ok${w}`;
-            statusBar.tooltip = `${time} ${result.dataPath ? path.basename(result.dataPath) : ''}` +
-                (result.warnings.length ? '\n' + result.warnings.join('\n') : '');
-        } else {
-            statusBar.text = '$(error) T2F fail';
-            statusBar.tooltip = `${time} ${result.error || ''}`;
-        }
-        statusBar.show();
-        revertTimer = setTimeout(renderBase, 5000);
-    };
-    renderBase();
-
-    // Per-uri debounce for save-triggered deploys.
-    const timers = new Map<string, NodeJS.Timeout>();
     // ボタンで反映するときの保存。差分を確かめている間に、保存時の自動反映が先に書き込まないようにする。
     const manualSaves = new Set<string>();
-    const scheduleDeploy = (document: vscode.TextDocument): void => {
-        const key = document.uri.toString();
-        const existing = timers.get(key);
-        if (existing) {
-            clearTimeout(existing);
-        }
-        timers.set(key, setTimeout(() => {
-            timers.delete(key);
-            deployDocument(document, context, deployDiagnostics, { onSave: true }).then(flashResult);
-        }, 250));
-    };
 
     /**
      * 開いているテキストをゲームへ。`overwrite` のときは、設定にかかわらずこの1回だけ上書き。
@@ -629,7 +570,7 @@ export function registerDeployFeature(context: vscode.ExtensionContext): void {
         }
         try {
             const result = await deployDocument(editor.document, context, deployDiagnostics, { review, strategy });
-            flashResult(result);
+            showApplyResult(result);
             // 押したときは、何も起きなかったことも言う(保存時の自動反映は黙っている)。
             if (result && result.ok && result.warnings.length === 0) {
                 vscode.window.showInformationMessage(result.unchanged ? tr('Text2Frame: ゲームは変わりませんでした。', 'Text2Frame: The game did not change.') : tr('Text2Frame: ゲームに反映しました。', 'Text2Frame: Applied to the game.'));
@@ -640,28 +581,15 @@ export function registerDeployFeature(context: vscode.ExtensionContext): void {
     };
 
     context.subscriptions.push(
-        statusBar,
         deployDiagnostics,
         vscode.commands.registerCommand('text2frame.deployCurrentFile', () => applyCurrentFile()),
         /* 「テキストの内容で上書き」。設定を変えずにこの1回だけ上書きで反映する。
          * 設定に隠れていると、ボタンが自分の仕事を言えない。 */
-        vscode.commands.registerCommand('text2frame.deployCurrentFileOverwrite', () => applyCurrentFile('overwrite')),
-        saveEmitter,
-        vscode.commands.registerCommand('text2frame.toggleDeployOnSave', () => {
-            const next = !isOn();
-            context.workspaceState.update(stateKey, next);
-            saveEmitter.fire(next);
-            renderBase();
-            vscode.window.showInformationMessage(tr('Text2Frame: 保存時の自動反映を ', 'Text2Frame: Turned apply on save ') + (next ? 'ON' : 'OFF') + tr(' にしました。', '.'));
-        }),
-        vscode.workspace.onDidSaveTextDocument((document) => {
-            if (!isOn()) {
-                return;
-            }
-            if (!isDeployable(document) || manualSaves.has(document.uri.toString())) {
-                return;
-            }
-            scheduleDeploy(document);
-        })
+        vscode.commands.registerCommand('text2frame.deployCurrentFileOverwrite', () => applyCurrentFile('overwrite'))
     );
+
+    return (document) => {
+        if (!isDeployable(document) || manualSaves.has(document.uri.toString())) return undefined;
+        return deployDocument(document, context, deployDiagnostics, { onSave: true });
+    };
 }
