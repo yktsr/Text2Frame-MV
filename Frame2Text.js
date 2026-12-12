@@ -3842,10 +3842,11 @@
         let existingText = ''
         try { existingText = _fs.readFileSync(opts.outPath, 'utf8') } catch (e) { existingText = '' }
         const entryStrategy = String(opts.strategy).toLowerCase() === 'merge' ? 'merge' : 'overwrite'
-        let baseText = ''
-        if (entryStrategy === 'merge') {
-          try { baseText = _fs.readFileSync(_path.join(opts.baseDir, t.key + '.txt'), 'utf8') } catch (e) { baseText = '' }
-        }
+        const basePath = _path.join(opts.baseDir, t.key + '.txt')
+        // 今の祖先。統合では 3-way に使い、どちらの戦略でも「同じ中身なら書かない」の比べ相手にする。
+        let currentBase = null
+        try { currentBase = _fs.readFileSync(basePath, 'utf8') } catch (e) { currentBase = null }
+        const baseText = entryStrategy === 'merge' ? (currentBase || '') : ''
         const built = buildPullText(Object.assign({
           list,
           // ゲームのルートは data の親。そのゲームの設定で省く・補うを決める。
@@ -3867,21 +3868,33 @@
         }
         const wrote = writeBackToGame(built.writeBack, t, dataPaths)
         if (!wrote.ok) return { ok: false, error: wrote.error }
-        // ライブラリとして1件だけ呼ばれたときも書けるよう、置き場所のフォルダを作る。
-        mkdirpSync(_path.dirname(opts.outPath))
-        _fs.writeFileSync(opts.outPath, built.text, 'utf8')
+        /* 今と同じ中身のファイルは書き直さない。ツクールは保存のたびに CommonEvents.json を
+         * 書くので、書き直すとゲーム内の同期が保存のたびに全コモンイベントのテキストと祖先を
+         * 書き換え、ほかの見張り(エディタ・VS Code)を起こす。ディスクに残る結果は同じ。 */
+        const textSame = existingText === built.text && _fs.existsSync(opts.outPath)
+        if (!textSame) {
+          // ライブラリとして1件だけ呼ばれたときも書けるよう、置き場所のフォルダを作る。
+          mkdirpSync(_path.dirname(opts.outPath))
+          _fs.writeFileSync(opts.outPath, built.text, 'utf8')
+        }
         let baseSaveError = null
+        let baseSame = true
         // 目印ごと取り出したときだけ祖先を進めない(理由は単発取り出しの同じ箇所)。
         if (!built.markers) {
           // 祖先はゲーム側(built.baseText)。マージ結果を入れるとゲームが到達していない
           // 状態が祖先になり、次の反映でテキストの内容が消える。
-          try {
-            mkdirpSync(opts.baseDir)
-            _fs.writeFileSync(_path.join(opts.baseDir, t.key + '.txt'), built.baseText, 'utf8')
-          } catch (e) { baseSaveError = e }
+          baseSame = currentBase === built.baseText
+          if (!baseSame) {
+            try {
+              mkdirpSync(opts.baseDir)
+              _fs.writeFileSync(basePath, built.baseText, 'utf8')
+            } catch (e) { baseSaveError = e }
+          }
         }
         return {
           ok: true,
+          // テキストも祖先もゲームも書かなかった(どれも今と同じだった)。
+          unchanged: textSame && baseSame && !wrote.dataPath,
           text: built.text,
           conflicts: built.conflicts || 0,
           markers: !!built.markers,
@@ -3934,6 +3947,7 @@
           ok: !!r.ok,
           error: r.error,
           skipped: r.skipped,
+          unchanged: r.unchanged,
           overwritten: r.overwritten,
           conflicts: r.conflicts,
           markers: r.markers,

@@ -11852,6 +11852,9 @@
             console.warn('[sync] 未解決の衝突があるため取り出しを見送りました(' + r.skipped + '側): ' + t.key)
             return
           }
+          // 何も書いていない。ツクールは保存のたびに CommonEvents.json を書くので、
+          // ここで知らせると保存のたびに全コモンイベントぶん並ぶ。
+          if (r.unchanged) return
           // 取り出しが書いたテキストは自分の書き込み。反映に跳ね返らせない。
           guard.record(outPath, r.text)
           // 書き戻した data も自分の書き込み。記録しないと 取り出し -> 反映 と回り続ける。

@@ -272,6 +272,8 @@ declare namespace Frame2TextMV {
   }): {
     ok: boolean;
     skipped?: 'game' | 'text';
+    /** テキスト・祖先・ゲームのどれも今と同じで、何も書かなかった。 / Nothing was written: text, ancestor and game were already the same. */
+    unchanged?: boolean;
     text?: string;
     conflicts?: number;
     markers?: boolean;

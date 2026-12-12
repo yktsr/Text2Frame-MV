@@ -211,7 +211,7 @@ CLI は `-v`、MCP は `t2f_project_info`、拡張は「プロジェクト全体
 - `indexTexts(textDir)` → `{ paths, duplicates }`。各テキストの**先頭2048バイト**だけを読んで front matter で索引する(`*.translation.txt` / `*.conversation.txt` は除く)。同じ宛先を指すテキストが複数あると `duplicates` に入り、一括・同期はその宛先を**見送る**
 - `outPathFor(textBase, index, target)` / `defaultFileName(target)` → 書き先の決定。既にテキストがあればその名前・その場所のまま。無ければ `defaultFileName`(`mapOrder` と階層つき `mapName` が要る。無ければ ID だけの名前に落ちる)
 - `buildPullText(opts)` → `{ text, baseText, writeBack, conflicts, markers, skipped }`(`opts.gameRoot` と `background` / `windowPosition` / `commentOutChar` / `englishTag` / `omitDefaults` を受ける。後ろ2つは `undefined` が「指定なし」)。**ファイルを書かずに**取り出すテキストを組み立てる1か所。プラグイン・CLI・同期・VSCode 拡張が全部ここを通るので4つの振る舞いが揃う
-- `pullTargetToText(opts)` → 1件をテキストへ取り出す(テキストと祖先を書く)。`writeBackToGame(writeBack, target, paths)` は `buildPullText` の書き戻しをゲームへ当てる
+- `pullTargetToText(opts)` → 1件をテキストへ取り出す(テキストと祖先を書く。**今と同じ中身のファイルは書かない** ── ツクールは保存のたびに `CommonEvents.json` を書くので、書き直すとゲーム内の同期が保存ごとに全件を書き換える。どれも書かなかったときは戻り値に `unchanged: true`)。`writeBackToGame(writeBack, target, paths)` は `buildPullText` の書き戻しをゲームへ当てる
 - `renderFrontMatter(entry, kind)` → 書き出しテキスト先頭の front matter ブロック文字列
 - `VERSION` → 書き出しフロントマターの `generator:` に埋める版番号
 

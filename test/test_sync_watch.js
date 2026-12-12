@@ -198,6 +198,30 @@ describe('START_DATA_SYNC / STOP_DATA_SYNC', function () {
     expect(texts()).to.eql(['一度だけ'])
   })
 
+  // ツクールは保存のたびに CommonEvents.json を書く。中身が同じなら、テキストも祖先も
+  // 書き直さず、知らせも出さない(出すと保存のたびに全コモンイベントぶん並ぶ)。
+  it('writes and reports nothing when the game is saved again with the same content', async function () {
+    await startArmed()
+    const before = readIf(textPath(ev1))
+    const past = new Date(Date.now() - 60 * 1000)
+    fs.utimesSync(textPath(ev1), past, past)
+    const textTime = fs.statSync(textPath(ev1)).mtimeMs
+    const logged = []
+    const realLog = console.log
+    console.log = function (m) { logged.push(String(m)) }
+    try {
+      // 中身はそのままで書き直す(ツクールの保存と同じ)
+      fs.writeFileSync(mapPath(), JSON.stringify(JSON.parse(readIf(mapPath())), null, 1), 'utf8')
+      await wait(SETTLE)
+    } finally {
+      console.log = realLog
+    }
+
+    expect(logged.join('\n')).to.not.contain('[sync] 取り出し')
+    expect(readIf(textPath(ev1))).to.equal(before)
+    expect(fs.statSync(textPath(ev1)).mtimeMs).to.equal(textTime)
+  })
+
   // ツクールの「プロジェクトの保存」は data/*.json を丸ごと書き戻す。1件ずつ取り出すと
   // 全マップぶん走ってゲームが数秒止まるので、まとまった変更は見送る。
   it('skips the pull when many data files change at once (project save)', async function () {
