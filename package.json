@@ -1,6 +1,6 @@
 {
   "name": "@yktsr/text2frame-mv",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Simple compiler to convert text to event.",
   "main": "Text2Frame.js",
   "types": "esm.d.ts",

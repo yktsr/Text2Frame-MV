@@ -6,6 +6,16 @@
 // http://opensource.org/licenses/mit-license.php
 // ----------------------------------------------------------------------------
 // Version
+// 2.3.1: 2026/12/14
+// ・#144 #146 メッセージの背景・ウィンドウ位置・コメントアウト文字の既定値を、コマンドラインと自動同期から指定できるオプションを追加
+// ・シナリオを CSV に書き出し、スプレッドシートで編集したものを取り込むコマンドラインのモードを追加
+// ・AI エージェントからイベントを読み書きできる MCP サーバを追加
+// ・下記の不具合修正
+//   - #143 コマンドラインや Visual Studio Code 拡張から反映した際に、プラグインパラメータで設定した背景・ウィンドウ位置・コメントアウト文字が使われない不具合の修正
+//   - コメントアウト文字に「.」や「(」などの記号を設定すると、正しく反映されない不具合の修正
+//   - 統合モードで反映した際に、日本語タグの設定でもテキストへ英語のタグで書き戻してしまう不具合の修正
+//   - 自動同期コマンドで、タグの言語の設定によらず英語のタグで書き出してしまう不具合の修正
+//   - 自動同期コマンドで、ツクールで保存するたびに内容の変わらないテキストまで書き直してしまう不具合の修正
 // 2.3.0: 2026/09/05
 // ・#132 差分取り込み機能を追加
 // ・#137 一括反映/一括取り出しコマンドを追加
@@ -645,7 +655,7 @@
  *    そのままコピペすればアクセスできるはずです。
  *
  * https://github.com/yktsr/Text2Frame-MV/releases/download/
- * 2.3.0/Frame2Text.js
+ * 2.3.1/Frame2Text.js
  *
  *
  * 詳細な使い方は以下のFrame2Textの紹介ページかプラグイン本体の
@@ -4524,7 +4534,7 @@
  * --------------------------------------
  * Version
  * --------------------------------------
- * 2.3.0
+ * 2.3.1
  */
 /* eslint-enable spaced-comment */
 
@@ -13287,7 +13297,7 @@ if (typeof require !== 'undefined' && typeof require.main !== 'undefined' && req
   const program = new Command()
   program
     .name('text2frame')
-    .version('2.3.0')
+    .version('2.3.1')
     .usage('[options]')
     .option('-m, --mode <map|common|compile|batch|csv>', 'output mode', /^(map|common|compile|batch|csv)$/i)
     .option('-f, --text-file <name>', 'single-file mode (map/common): input text file')

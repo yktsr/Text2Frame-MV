@@ -6,6 +6,12 @@
 // http://opensource.org/licenses/mit-license.php
 // ----------------------------------------------------------------------------
 // Version
+// 2.3.1: 2026/12/14
+// ・コマンドラインや Visual Studio Code 拡張から書き出す際に、プラグインパラメータの英語タグ・既定値タグの省略の設定に従うように修正
+// ・#144 メッセージの背景・ウィンドウ位置・コメントアウト文字の既定値を、コマンドラインから指定できるオプションを追加
+// ・シナリオを CSV に書き出すコマンドラインのモードを追加
+// ・下記の不具合修正
+//   - コマンドラインから日本語タグで書き出した際に、スイッチの ON/OFF や変数などの値が英語のまま書き出される不具合の修正
 // 2.3.0: 2026/09/05
 // ・#132 一括反映/一括取り出しコマンドを追加
 // ・#137 テキストとゲームを自動同期するコマンドを追加
@@ -677,7 +683,7 @@
  * --------------------------------------
  * Version
  * --------------------------------------
- * 2.3.0
+ * 2.3.1
  */
 /* eslint-enable spaced-comment */
 
@@ -3343,7 +3349,7 @@
 
     // 書き出し主体のバージョン(リリース時に package.json と揃えて更新する)。
     // 書き出したテキストのフロントマターに generator: text2frame-mv@<VERSION> として埋める。
-    const VERSION = '2.3.0'
+    const VERSION = '2.3.1'
 
     // ディレクトリを親から順に掘る(mkdir -p 相当)。
     // MV 同梱の NW.js は Node 9 系のため fs.mkdirSync の recursive オプションを無視し、
@@ -4269,7 +4275,7 @@ if (typeof require !== 'undefined' && typeof require.main !== 'undefined' && req
   const program = new Command()
   program
     .name('frame2text')
-    .version('2.3.0')
+    .version('2.3.1')
     .usage('[options]')
     .option('-m, --mode <map|common|decompile|batch|csv>', 'output mode', /^(map|common|decompile|batch|csv)$/i)
     .option('-i, --input_path <name>', 'input map data path')
