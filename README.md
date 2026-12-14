@@ -222,7 +222,7 @@ Visual Studio Codeの[Plugin](https://marketplace.visualstudio.com/items?itemNam
 
 
 ## AIエージェントから使う(MCP)
-Claude Code・Claude Desktop・Cursor・Visual Studio Code などの AI エージェントから、イベントをテキストとして読み書きできます。ゲームのフォルダ直下に `.mcp.json` を置いてください。
+Claude Code・Codex・GitHub Copilot などの AI エージェントから、イベントをテキストとして読み書きできます。ゲームのフォルダ直下に `.mcp.json` を置いてください。
 
 ```json
 {
@@ -236,10 +236,16 @@ Claude Code・Claude Desktop・Cursor・Visual Studio Code などの AI エー�
 }
 ```
 
-Claude Code なら次の1行でも書けます。
+Claude Code は次の1行を実行して登録してください。
 
 ```bash
 claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
+```
+
+Codex は次の1行を実行し、ゲームのフォルダで Codex を起動してください。
+
+```bash
+codex mcp add text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
 
@@ -545,7 +551,7 @@ In addition to plugin commands and the Visual Studio Code extension, an npm pack
 See the [CLI wiki page](https://github.com/yktsr/Text2Frame-MV/wiki/Command-Line-Interface-en) for details.
 
 ### Use it from an AI agent (MCP)
-Agents such as Claude Code, Claude Desktop, Cursor and Visual Studio Code can read and write your events as text. Put a `.mcp.json` at the root of your game folder:
+Agents such as Claude Code, Codex and GitHub Copilot can read and write your events as text. Put a `.mcp.json` at the root of your game folder:
 
 ```json
 {
@@ -559,10 +565,16 @@ Agents such as Claude Code, Claude Desktop, Cursor and Visual Studio Code can re
 }
 ```
 
-With Claude Code, one line does the same:
+With Claude Code, run this line to register it:
 
 ```bash
 claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
+```
+
+With Codex, run this line, then start Codex in your game folder:
+
+```bash
+codex mcp add text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
 ### Author/Contact
