@@ -242,12 +242,6 @@ Claude Code なら次の1行でも書けます。
 claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
-イベントの一覧・取り出し・検索、タグ記法の引き方、スイッチや変数の名前と番号の引き方、そして反映を行う道具を差し出します。反映は2段構えで、まず「何が変わるか」を見せてから適用するので、意図しない書き換えが起きません。書き換える直前の中身は `.t2f-history` に控えるため、Visual Studio Code 拡張の「編集履歴を表示する」から元に戻せます。
-
-読み取りだけに限りたいときは `--read-only` を付けてください。
-
-> **注意**: RPGツクールのエディタを開いたまま、または双方向シームレス同期を動かしたままでは使わないでください。どちらも `data` フォルダの JSON を書き戻すため、反映した内容が失われることがあります。
-
 
 ## Author/連絡先
 * [@kryptos_nv](https://twitter.com/kryptos_nv)
@@ -570,12 +564,6 @@ With Claude Code, one line does the same:
 ```bash
 claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
-
-It offers tools to list, read and search your events, to look up the tag syntax, to look up switch and variable names and numbers, and to apply text back to the game. Applying takes two steps: the agent first sees what would change, then applies it, so nothing is rewritten by surprise. The previous contents are kept in `.t2f-history`, so you can undo an agent's change from "Show edit history" in the Visual Studio Code extension.
-
-Add `--read-only` to offer the reading tools only.
-
-> **Note**: do not use it while the RPG Maker editor is open, or while the seamless bidirectional sync is running. Both rewrite the JSON files under `data`, which can discard what was applied.
 
 ### Author/Contact
 * [@kryptos_nv](https://twitter.com/kryptos_nv)
