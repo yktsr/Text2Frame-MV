@@ -313,4 +313,75 @@ describe('write-back after merge', function () {
     expect(res.error).to.contain('反映を中止')
     expect(fs.readFileSync(mapPath, 'utf8')).to.equal(beforeMap)
   })
+
+  /* 書き戻しのタグの言語・既定タグの省略は、取り出しと同じ値で決める。
+   * 以前は英語に決め打ちで、日本語タグのゲームでは「反映で英語 → 取り出しで日本語」が
+   * 保存のたびに往復していた。 */
+  describe('tag language of the write-back', function () {
+    const writePlugins = function (params) {
+      fs.mkdirSync(path.join(tmp, 'js', 'plugins'), { recursive: true })
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins', 'Frame2Text.js'), '')
+      fs.writeFileSync(path.join(tmp, 'js', 'plugins.js'), '$plugins = ' + JSON.stringify([
+        { name: 'Frame2Text', status: true, parameters: params }
+      ]) + ';')
+    }
+    const pushWith = function (extra) {
+      writeMap([])
+      fs.writeFileSync(textPath, header + 'こんにちは\n<Switch: 1, ON>\n')
+      return text2frame.applyTextFile(Object.assign({ textPath, mapPath, baseRoot: tmp, strategy: 'merge' }, extra || {}))
+    }
+
+    it('follows the Japanese tags the game chose', function () {
+      writePlugins({ EnglishTag: 'false' })
+
+      const res = pushWith()
+
+      expect(res.ok, res.error).to.equal(true)
+      expect(readText()).to.contain('<スイッチ: 1, オン>')
+      expect(readText()).to.not.contain('<Switch:')
+    })
+
+    it('lets an explicit englishTag win over the game', function () {
+      writePlugins({ EnglishTag: 'false' })
+
+      const res = pushWith({ englishTag: true })
+
+      expect(res.ok, res.error).to.equal(true)
+      expect(readText()).to.contain('<Switch: 1, ON>')
+    })
+
+    it('lets an explicit omitDefaults win over the game', function () {
+      writePlugins({ OmitDefaultTags: 'true' })
+
+      const res = pushWith({ omitDefaults: false })
+
+      expect(res.ok, res.error).to.equal(true)
+      // 省かないので、既定と同じ値の窓のタグも書かれる
+      expect(readText()).to.match(/<Background: Window>|<背景: ウインドウ>/)
+    })
+
+    it('writes the same text the next pull would write', function () {
+      writePlugins({ EnglishTag: 'false' })
+      pushWith()
+      const pushed = readText()
+      const frame2text = require('../Frame2Text.js')
+
+      const pulled = frame2text.buildPullText({
+        list: mapList(),
+        gameRoot: tmp,
+        strategy: 'merge',
+        existingText: pushed,
+        baseText: fs.readFileSync(basePath(), 'utf8')
+      })
+
+      expect(pulled.text).to.equal(pushed)
+    })
+
+    it('keeps English tags when no game settings are given', function () {
+      const res = pushWith()
+
+      expect(res.ok, res.error).to.equal(true)
+      expect(readText()).to.contain('<Switch: 1, ON>')
+    })
+  })
 })
