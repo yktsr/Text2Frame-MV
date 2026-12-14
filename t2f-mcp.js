@@ -2,7 +2,7 @@
 /*
  * t2f-mcp — Text2Frame を MCP(Model Context Protocol)の道具として差し出すサーバ。
  *
- *   npx @yktsr/text2frame-mv t2f-mcp --root <ゲームのフォルダ>
+ *   npx -p @yktsr/text2frame-mv t2f-mcp --root <ゲームのフォルダ>
  *
  * プラグインコマンド・CLI・VSCode 拡張に続く4つ目の前面。変換は何もせず、
  * Text2Frame / Frame2Text の公開 API をそのまま呼ぶ。
@@ -3046,14 +3046,14 @@ const MANUAL = [
   '              "text2frame": {',
   '                "type": "stdio",',
   '                "command": "npx",',
-  '                "args": ["-y", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]',
+  '                "args": ["-y", "-p", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]',
   '              }',
   '            }',
   '          }',
   '',
   '        Claude Code なら次の1行でも書けます:',
   '',
-  '          claude mcp add --scope project text2frame -- npx -y @yktsr/text2frame-mv t2f-mcp --root .',
+  '          claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .',
   '',
   '    NOTE',
   '        ログは標準エラー出力へ出します(標準出力は MCP の通路なので使いません)。',

@@ -222,7 +222,7 @@ Visual Studio Codeの[Plugin](https://marketplace.visualstudio.com/items?itemNam
 
 
 ## AIエージェントから使う(MCP)
-Claude Code・Claude Desktop・Cursor・Visual Studio Code などの AI エージェントから、イベントをテキストとして読み書きできます。ゲームのフォルダ直下に `.mcp.json` を置いてください。
+Claude Code・Codex・GitHub Copilot などの AI エージェントから、イベントをテキストとして読み書きできます。ゲームのフォルダ直下に `.mcp.json` を置いてください。
 
 ```json
 {
@@ -230,23 +230,23 @@ Claude Code・Claude Desktop・Cursor・Visual Studio Code などの AI エー�
     "text2frame": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
+      "args": ["-y", "-p", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
     }
   }
 }
 ```
 
-Claude Code なら次の1行でも書けます。
+Claude Code は次の1行を実行して登録してください。
 
 ```bash
-claude mcp add --scope project text2frame -- npx -y @yktsr/text2frame-mv t2f-mcp --root .
+claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
-イベントの一覧・取り出し・検索、タグ記法の引き方、スイッチや変数の名前と番号の引き方、そして反映を行う道具を差し出します。反映は2段構えで、まず「何が変わるか」を見せてから適用するので、意図しない書き換えが起きません。書き換える直前の中身は `.t2f-history` に控えるため、Visual Studio Code 拡張の「編集履歴を表示する」から元に戻せます。
+Codex は次の1行を実行し、ゲームのフォルダで Codex を起動してください。
 
-読み取りだけに限りたいときは `--read-only` を付けてください。
-
-> **注意**: RPGツクールのエディタを開いたまま、または双方向シームレス同期を動かしたままでは使わないでください。どちらも `data` フォルダの JSON を書き戻すため、反映した内容が失われることがあります。
+```bash
+codex mcp add text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
+```
 
 
 ## Author/連絡先
@@ -551,7 +551,7 @@ In addition to plugin commands and the Visual Studio Code extension, an npm pack
 See the [CLI wiki page](https://github.com/yktsr/Text2Frame-MV/wiki/Command-Line-Interface-en) for details.
 
 ### Use it from an AI agent (MCP)
-Agents such as Claude Code, Claude Desktop, Cursor and Visual Studio Code can read and write your events as text. Put a `.mcp.json` at the root of your game folder:
+Agents such as Claude Code, Codex and GitHub Copilot can read and write your events as text. Put a `.mcp.json` at the root of your game folder:
 
 ```json
 {
@@ -559,23 +559,23 @@ Agents such as Claude Code, Claude Desktop, Cursor and Visual Studio Code can re
     "text2frame": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
+      "args": ["-y", "-p", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
     }
   }
 }
 ```
 
-With Claude Code, one line does the same:
+With Claude Code, run this line to register it:
 
 ```bash
-claude mcp add --scope project text2frame -- npx -y @yktsr/text2frame-mv t2f-mcp --root .
+claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
-It offers tools to list, read and search your events, to look up the tag syntax, to look up switch and variable names and numbers, and to apply text back to the game. Applying takes two steps: the agent first sees what would change, then applies it, so nothing is rewritten by surprise. The previous contents are kept in `.t2f-history`, so you can undo an agent's change from "Show edit history" in the Visual Studio Code extension.
+With Codex, run this line, then start Codex in your game folder:
 
-Add `--read-only` to offer the reading tools only.
-
-> **Note**: do not use it while the RPG Maker editor is open, or while the seamless bidirectional sync is running. Both rewrite the JSON files under `data`, which can discard what was applied.
+```bash
+codex mcp add text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
+```
 
 ### Author/Contact
 * [@kryptos_nv](https://twitter.com/kryptos_nv)
