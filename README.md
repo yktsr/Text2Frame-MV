@@ -230,7 +230,7 @@ Claude Code・Claude Desktop・Cursor・Visual Studio Code などの AI エー�
     "text2frame": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
+      "args": ["-y", "-p", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
     }
   }
 }
@@ -239,7 +239,7 @@ Claude Code・Claude Desktop・Cursor・Visual Studio Code などの AI エー�
 Claude Code なら次の1行でも書けます。
 
 ```bash
-claude mcp add --scope project text2frame -- npx -y @yktsr/text2frame-mv t2f-mcp --root .
+claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
 イベントの一覧・取り出し・検索、タグ記法の引き方、スイッチや変数の名前と番号の引き方、そして反映を行う道具を差し出します。反映は2段構えで、まず「何が変わるか」を見せてから適用するので、意図しない書き換えが起きません。書き換える直前の中身は `.t2f-history` に控えるため、Visual Studio Code 拡張の「編集履歴を表示する」から元に戻せます。
@@ -559,7 +559,7 @@ Agents such as Claude Code, Claude Desktop, Cursor and Visual Studio Code can re
     "text2frame": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
+      "args": ["-y", "-p", "@yktsr/text2frame-mv", "t2f-mcp", "--root", "."]
     }
   }
 }
@@ -568,7 +568,7 @@ Agents such as Claude Code, Claude Desktop, Cursor and Visual Studio Code can re
 With Claude Code, one line does the same:
 
 ```bash
-claude mcp add --scope project text2frame -- npx -y @yktsr/text2frame-mv t2f-mcp --root .
+claude mcp add --scope project text2frame -- npx -y -p @yktsr/text2frame-mv t2f-mcp --root .
 ```
 
 It offers tools to list, read and search your events, to look up the tag syntax, to look up switch and variable names and numbers, and to apply text back to the game. Applying takes two steps: the agent first sees what would change, then applies it, so nothing is rewritten by surprise. The previous contents are kept in `.t2f-history`, so you can undo an agent's change from "Show edit history" in the Visual Studio Code extension.
