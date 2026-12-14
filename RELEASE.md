@@ -170,7 +170,7 @@ cjs/es/umd バンドルには入れていません。npm 経由でしか渡ら�
 ```
 checks
   cjs/es/umd in tarball         : OK (3 files, built this run)
-  db/ in tarball                : OK (14 files, built this run)
+  db/ in tarball                : OK (15 files, built this run)
 ```
 
 `main` は生の `Text2Frame.js` なので `require('@yktsr/text2frame-mv')` はこの3つに依りません。
@@ -198,7 +198,7 @@ cd vscode-extension && npm ci
 npm publish --dry-run
 ```
 
-29ファイル・約2.9MB が出れば想定どおりです（db/ の14を含みます）。`files` に無いものは入りません
+30ファイル・展開後 約4.3MB が出れば想定どおりです（db/ の15を含みます）。`files` に無いものは入りません
 （`test/`、`tools/`、`vscode-extension/`、`dist/` は対象外）。
 
 ### B-3. 公開
